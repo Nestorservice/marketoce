@@ -1,21 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
-import { Button } from '../ui/button';
-import { Input } from '../ui/input';
-import { Label } from '../ui/label';
-import { Badge } from '../ui/badge';
 import {
-  Plus,
-  Edit,
-  Trash2,
-  Image as ImageIcon,
-  Package2,
-  Search,
-  Save,
-  X,
-} from 'lucide-react';
-import { toast } from 'sonner';
-import { db } from '../../services/firebase'; // Assurez-vous que le chemin est correct
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  StyleSheet,
+  Alert,
+  Image,
+  Platform, // To handle potential platform-specific styling or logic
+} from 'react-native';
+import { Picker } from '@react-native-picker/picker'; // For dropdowns/select
+import Icon from 'react-native-vector-icons/Feather'; // Using Feather icons from react-native-vector-icons
+import { db } from './services/firebase'; // Adjust path as per your project structure
 import {
   collection,
   getDocs,
@@ -49,6 +46,15 @@ const categories = [
   'Boissons',
 ];
 
+const units = [
+  'kg',
+  'g',
+  'L',
+  'ml',
+  'pièce',
+  'paquet',
+];
+
 const IngredientsManagement: React.FC = () => {
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [showForm, setShowForm] = useState(false);
@@ -65,12 +71,11 @@ const IngredientsManagement: React.FC = () => {
     image: '',
   });
 
-  // --- Récupération des données depuis Firestore ---
+  // --- Fetching data from Firestore ---
   useEffect(() => {
     const fetchIngredients = async () => {
       try {
         const ingredientsCol = collection(db, 'ingredients');
-        // Trier les ingrédients par nom par défaut
         const q = query(ingredientsCol, orderBy('name'));
         const ingredientSnapshot: QuerySnapshot<DocumentData> = await getDocs(q);
         const ingredientsList = ingredientSnapshot.docs.map(doc => ({
@@ -79,13 +84,13 @@ const IngredientsManagement: React.FC = () => {
         })) as Ingredient[];
         setIngredients(ingredientsList);
       } catch (error) {
-        console.error('Erreur lors de la récupération des ingrédients: ', error);
-        toast.error('Erreur lors du chargement des ingrédients.');
+        console.error('Error fetching ingredients: ', error);
+        Alert.alert('Error', 'Failed to load ingredients.'); // Replaced toast.error
       }
     };
 
     fetchIngredients();
-  }, []); // Le tableau vide assure que cela ne s'exécute qu'une fois au montage
+  }, []);
 
   const filteredIngredients = ingredients.filter(ingredient => {
     const matchesSearch = ingredient.name.toLowerCase().includes(searchTerm.toLowerCase());
@@ -95,33 +100,31 @@ const IngredientsManagement: React.FC = () => {
 
   const lowStockIngredients = ingredients.filter(ing => ing.stock <= ing.minStock);
 
-  // --- Soumission du formulaire (Ajout/Modification) ---
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
+  // --- Form Submission (Add/Edit) ---
+  const handleSubmit = async () => { // Removed React.FormEvent as it's not applicable
     try {
       if (editingId) {
-        // Mode modification
+        // Edit mode
         const ingredientRef = doc(db, 'ingredients', editingId);
         await updateDoc(ingredientRef, form);
         setIngredients(prev =>
           prev.map(ing =>
             ing.id === editingId
-              ? { ...ing, ...form, id: editingId } // Assurez-vous que l'ID est maintenu
+              ? { ...ing, ...form, id: editingId }
               : ing
           )
         );
-        toast.success('Ingrédient modifié avec succès');
+        Alert.alert('Success', 'Ingredient updated successfully!'); // Replaced toast.success
       } else {
-        // Mode ajout
+        // Add mode
         const docRef = await addDoc(collection(db, 'ingredients'), form);
         setIngredients(prev => [...prev, { id: docRef.id, ...form }]);
-        toast.success('Ingrédient ajouté avec succès');
+        Alert.alert('Success', 'Ingredient added successfully!'); // Replaced toast.success
       }
       resetForm();
     } catch (error) {
-      console.error("Erreur lors de la soumission de l'ingrédient: ", error);
-      toast.error("Erreur lors de l'enregistrement de l'ingrédient.");
+      console.error('Error submitting ingredient: ', error);
+      Alert.alert('Error', 'Failed to save ingredient.'); // Replaced toast.error
     }
   };
 
@@ -153,304 +156,630 @@ const IngredientsManagement: React.FC = () => {
     setShowForm(true);
   };
 
-  // --- Suppression d'un ingrédient ---
+  // --- Delete an ingredient ---
   const handleDelete = async (id: string) => {
     try {
       await deleteDoc(doc(db, 'ingredients', id));
       setIngredients(prev => prev.filter(ing => ing.id !== id));
-      toast.success('Ingrédient supprimé');
+      Alert.alert('Success', 'Ingredient deleted!'); // Replaced toast.success
     } catch (error) {
-      console.error("Erreur lors de la suppression de l'ingrédient: ", error);
-      toast.error("Erreur lors de la suppression de l'ingrédient.");
+      console.error('Error deleting ingredient: ', error);
+      Alert.alert('Error', 'Failed to delete ingredient.'); // Replaced toast.error
     }
   };
 
   const getCategoryColor = (category: string) => {
-    const colors = {
-      'Fruits & Légumes': 'bg-green-100 text-green-800',
-      'Viande': 'bg-red-100 text-red-800',
-      'Poisson': 'bg-blue-100 text-blue-800',
-      'Produits Laitiers': 'bg-yellow-100 text-yellow-800',
-      'Épicerie': 'bg-purple-100 text-purple-800',
-      'Boissons': 'bg-orange-100 text-orange-800',
-    };
-    return colors[category as keyof typeof colors] || 'bg-gray-100 text-gray-800';
+    switch (category) {
+      case 'Fruits & Légumes': return styles.badgeGreen;
+      case 'Viande': return styles.badgeRed;
+      case 'Poisson': return styles.badgeBlue;
+      case 'Produits Laitiers': return styles.badgeYellow;
+      case 'Épicerie': return styles.badgePurple;
+      case 'Boissons': return styles.badgeOrange;
+      default: return styles.badgeGray;
+    }
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header avec alertes */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-gray-900">Gestion des Ingrédients</h2>
+    <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+      {/* Header with alerts */}
+      <View style={styles.headerContainer}>
+        <View>
+          <Text style={styles.headerTitle}>Gestion des Ingrédients</Text>
           {lowStockIngredients.length > 0 && (
-            <div className="mt-2 p-3 bg-red-50 border border-red-200 rounded-lg">
-              <p className="text-red-800 font-medium">
+            <View style={styles.lowStockAlert}>
+              <Text style={styles.lowStockText}>
                 ⚠️ {lowStockIngredients.length} ingrédient(s) en rupture de stock
-              </p>
-            </div>
+              </Text>
+            </View>
           )}
-        </div>
-        <Button
-          onClick={() => setShowForm(true)}
-          className="bg-emerald-600 hover:bg-emerald-700"
+        </View>
+        <TouchableOpacity
+          style={styles.addButton}
+          onPress={() => setShowForm(true)}
         >
-          <Plus className="w-5 h-5 mr-2" />
-          Ajouter un ingrédient
-        </Button>
-      </div>
+          <Icon name="plus" size={20} color="#fff" style={styles.iconMarginRight} />
+          <Text style={styles.addButtonText}>Ajouter un ingrédient</Text>
+        </TouchableOpacity>
+      </View>
 
-      {/* Filtres et recherche */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-              <Input
-                placeholder="Rechercher un ingrédient..."
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-            <select
-              value={filterCategory}
-              onChange={e => setFilterCategory(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-md bg-white"
+      {/* Filters and search */}
+      <View style={styles.card}>
+        <View style={styles.filterContainer}>
+          <View style={styles.searchInputContainer}>
+            <Icon name="search" size={16} color="#9ca3af" style={styles.searchIcon} />
+            <TextInput
+              placeholder="Rechercher un ingrédient..."
+              value={searchTerm}
+              onChangeText={setSearchTerm}
+              style={styles.searchInput}
+            />
+          </View>
+          <View style={styles.pickerContainer}>
+            <Picker
+              selectedValue={filterCategory}
+              onValueChange={(itemValue) => setFilterCategory(itemValue)}
+              style={styles.picker}
             >
-              <option value="">Toutes les catégories</option>
+              <Picker.Item label="Toutes les catégories" value="" />
               {categories.map(cat => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
+                <Picker.Item key={cat} label={cat} value={cat} />
               ))}
-            </select>
-          </div>
-        </CardContent>
-      </Card>
+            </Picker>
+          </View>
+        </View>
+      </View>
 
-      {/* Formulaire d'ajout/modification */}
+      {/* Add/Edit Form */}
       {showForm && (
-        <Card className="border-emerald-200 bg-emerald-50">
-          <CardHeader className="bg-emerald-100">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-emerald-800">
-                {editingId ? "Modifier l'ingrédient" : 'Nouvel ingrédient'}
-              </CardTitle>
-              <Button variant="ghost" size="sm" onClick={resetForm}>
-                <X className="w-4 h-4" />
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="p-6">
-            <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <Label htmlFor="name">Nom de l'ingrédient</Label>
-                <Input
-                  id="name"
+        <View style={[styles.card, styles.formCard]}>
+          <View style={styles.formHeader}>
+            <Text style={styles.formTitle}>
+              {editingId ? "Modifier l'ingrédient" : 'Nouvel ingrédient'}
+            </Text>
+            <TouchableOpacity onPress={resetForm} style={styles.closeFormButton}>
+              <Icon name="x" size={20} color="#6b7280" />
+            </TouchableOpacity>
+          </View>
+          <View style={styles.formContent}>
+            <View style={styles.formRow}>
+              <View style={styles.formField}>
+                <Text style={styles.label}>Nom de l'ingrédient</Text>
+                <TextInput
                   value={form.name}
-                  onChange={e => setForm({ ...form, name: e.target.value })}
-                  required
+                  onChangeText={text => setForm({ ...form, name: text })}
+                  style={styles.input}
+                  placeholder="Nom"
                 />
-              </div>
+              </View>
 
-              <div>
-                <Label htmlFor="category">Catégorie</Label>
-                <select
-                  id="category"
-                  value={form.category}
-                  onChange={e => setForm({ ...form, category: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  required
-                >
-                  <option value="">Sélectionner une catégorie</option>
-                  {categories.map(cat => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <View style={styles.formField}>
+                <Text style={styles.label}>Catégorie</Text>
+                <View style={styles.pickerContainer}>
+                  <Picker
+                    selectedValue={form.category}
+                    onValueChange={(itemValue) => setForm({ ...form, category: itemValue })}
+                    style={styles.picker}
+                  >
+                    <Picker.Item label="Sélectionner une catégorie" value="" />
+                    {categories.map(cat => (
+                      <Picker.Item key={cat} label={cat} value={cat} />
+                    ))}
+                  </Picker>
+                </View>
+              </View>
+            </View>
 
-              <div>
-                <Label htmlFor="unit">Unité</Label>
-                <select
-                  id="unit"
-                  value={form.unit}
-                  onChange={e => setForm({ ...form, unit: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
-                  required
-                >
-                  <option value="">Sélectionner une unité</option>
-                  <option value="kg">Kilogramme (kg)</option>
-                  <option value="g">Gramme (g)</option>
-                  <option value="L">Litre (L)</option>
-                  <option value="ml">Millilitre (ml)</option>
-                  <option value="pièce">Pièce</option>
-                  <option value="paquet">Paquet</option>
-                </select>
-              </div>
+            <View style={styles.formRow}>
+              <View style={styles.formField}>
+                <Text style={styles.label}>Unité</Text>
+                <View style={styles.pickerContainer}>
+                  <Picker
+                    selectedValue={form.unit}
+                    onValueChange={(itemValue) => setForm({ ...form, unit: itemValue })}
+                    style={styles.picker}
+                  >
+                    <Picker.Item label="Sélectionner une unité" value="" />
+                    {units.map(unit => (
+                      <Picker.Item key={unit} label={unit} value={unit} />
+                    ))}
+                  </Picker>
+                </View>
+              </View>
 
-              <div>
-                <Label htmlFor="stock">Stock actuel</Label>
-                <Input
-                  id="stock"
-                  type="number"
-                  value={form.stock}
-                  onChange={e => setForm({ ...form, stock: parseFloat(e.target.value) || 0 })}
-                  min="0"
-                  step="0.1"
-                  required
+              <View style={styles.formField}>
+                <Text style={styles.label}>Stock actuel</Text>
+                <TextInput
+                  keyboardType="numeric"
+                  value={form.stock.toString()}
+                  onChangeText={text => setForm({ ...form, stock: parseFloat(text) || 0 })}
+                  style={styles.input}
+                  placeholder="0"
                 />
-              </div>
+              </View>
+            </View>
 
-              <div>
-                <Label htmlFor="minStock">Stock minimum</Label>
-                <Input
-                  id="minStock"
-                  type="number"
-                  value={form.minStock}
-                  onChange={e => setForm({ ...form, minStock: parseFloat(e.target.value) || 0 })}
-                  min="0"
-                  step="0.1"
-                  required
+            <View style={styles.formRow}>
+              <View style={styles.formField}>
+                <Text style={styles.label}>Stock minimum</Text>
+                <TextInput
+                  keyboardType="numeric"
+                  value={form.minStock.toString()}
+                  onChangeText={text => setForm({ ...form, minStock: parseFloat(text) || 0 })}
+                  style={styles.input}
+                  placeholder="0"
                 />
-              </div>
+              </View>
 
-              <div>
-                <Label htmlFor="cost">Prix unitaire (€)</Label>
-                <Input
-                  id="cost"
-                  type="number"
-                  value={form.cost}
-                  onChange={e => setForm({ ...form, cost: parseFloat(e.target.value) || 0 })}
-                  min="0"
-                  step="0.01"
-                  required
+              <View style={styles.formField}>
+                <Text style={styles.label}>Prix unitaire (€)</Text>
+                <TextInput
+                  keyboardType="numeric"
+                  value={form.cost.toString()}
+                  onChangeText={text => setForm({ ...form, cost: parseFloat(text) || 0 })}
+                  style={styles.input}
+                  placeholder="0.00"
                 />
-              </div>
+              </View>
+            </View>
 
-              <div className="md:col-span-2">
-                <Label htmlFor="image">URL de l'image</Label>
-                <Input
-                  id="image"
-                  value={form.image}
-                  onChange={e => setForm({ ...form, image: e.target.value })}
-                  placeholder="https://..."
-                />
-              </div>
+            <View style={styles.formFieldFullWidth}>
+              <Text style={styles.label}>URL de l'image</Text>
+              <TextInput
+                value={form.image}
+                onChangeText={text => setForm({ ...form, image: text })}
+                style={styles.input}
+                placeholder="https://..."
+              />
+            </View>
 
-              <div className="md:col-span-2 flex gap-4">
-                <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700">
-                  <Save className="w-4 h-4 mr-2" />
-                  {editingId ? 'Modifier' : 'Ajouter'}
-                </Button>
-                <Button type="button" variant="outline" onClick={resetForm}>
-                  Annuler
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
+            <View style={styles.formButtons}>
+              <TouchableOpacity onPress={handleSubmit} style={styles.submitButton}>
+                <Icon name="save" size={16} color="#fff" style={styles.iconMarginRight} />
+                <Text style={styles.submitButtonText}>{editingId ? 'Modifier' : 'Ajouter'}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={resetForm} style={styles.cancelButton}>
+                <Text style={styles.cancelButtonText}>Annuler</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
       )}
 
-      {/* Liste des ingrédients */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+      {/* Ingredients List */}
+      <View style={styles.ingredientsGrid}>
         {filteredIngredients.map(ingredient => (
-          <Card
+          <View
             key={ingredient.id}
-            className={`hover:shadow-lg transition-all ${
-              ingredient.stock <= ingredient.minStock ? 'border-red-300 bg-red-50' : ''
-            }`}
+            style={[
+              styles.ingredientCard,
+              ingredient.stock <= ingredient.minStock && styles.lowStockCard,
+            ]}
           >
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <Badge className={getCategoryColor(ingredient.category)}>
-                  {ingredient.category}
-                </Badge>
+            <View style={styles.cardContent}>
+              <View style={styles.cardHeaderBadges}>
+                <View style={[styles.badge, getCategoryColor(ingredient.category)]}>
+                  <Text style={styles.badgeText}>{ingredient.category}</Text>
+                </View>
                 {ingredient.stock <= ingredient.minStock && (
-                  <Badge variant="destructive" className="text-xs">
-                    Stock bas
-                  </Badge>
+                  <View style={[styles.badge, styles.badgeDestructive]}>
+                    <Text style={styles.badgeText}>Stock bas</Text>
+                  </View>
                 )}
-              </div>
+              </View>
 
-              <div className="text-center mb-4">
+              <View style={styles.cardImageContainer}>
                 {ingredient.image ? (
-                  <img
-                    src={ingredient.image}
-                    alt={ingredient.name}
-                    className="w-20 h-20 object-cover rounded-lg mx-auto mb-3"
+                  <Image
+                    source={{ uri: ingredient.image }}
+                    style={styles.ingredientImage}
                   />
                 ) : (
-                  <div className="w-20 h-20 bg-gray-200 rounded-lg flex items-center justify-center mx-auto mb-3">
-                    <Package2 className="w-8 h-8 text-gray-400" />
-                  </div>
+                  <View style={styles.noImageIconContainer}>
+                    <Icon name="box" size={32} color="#9ca3af" /> {/* Changed Package2 to box from Feather */}
+                  </View>
                 )}
-                <h3 className="font-semibold text-gray-900 mb-1">{ingredient.name}</h3>
-              </div>
+                <Text style={styles.ingredientName}>{ingredient.name}</Text>
+              </View>
 
-              <div className="space-y-2 text-sm text-gray-600 mb-4">
-                <div className="flex justify-between">
-                  <span>Stock:</span>
-                  <span
-                    className={`font-medium ${
-                      ingredient.stock <= ingredient.minStock ? 'text-red-600' : 'text-green-600'
-                    }`}
+              <View style={styles.ingredientDetails}>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Stock:</Text>
+                  <Text
+                    style={[
+                      styles.detailValue,
+                      ingredient.stock <= ingredient.minStock ? styles.textRed : styles.textGreen,
+                    ]}
                   >
                     {ingredient.stock} {ingredient.unit}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Stock min:</span>
-                  <span>
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Stock min:</Text>
+                  <Text style={styles.detailValue}>
                     {ingredient.minStock} {ingredient.unit}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Prix:</span>
-                  <span className="font-medium">
+                  </Text>
+                </View>
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Prix:</Text>
+                  <Text style={styles.detailValue}>
                     {ingredient.cost}€/{ingredient.unit}
-                  </span>
-                </div>
-              </div>
+                  </Text>
+                </View>
+              </View>
 
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleEdit(ingredient)}
-                  className="flex-1"
+              <View style={styles.cardActions}>
+                <TouchableOpacity
+                  style={styles.editButton}
+                  onPress={() => handleEdit(ingredient)}
                 >
-                  <Edit className="w-4 h-4 mr-1" />
-                  Modifier
-                </Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => handleDelete(ingredient.id)}
+                  <Icon name="edit" size={16} color="#3b82f6" style={styles.iconMarginRight} />
+                  <Text style={styles.editButtonText}>Modifier</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.deleteButton}
+                  onPress={() => handleDelete(ingredient.id)}
                 >
-                  <Trash2 className="w-4 h-4" />
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+                  <Icon name="trash-2" size={16} color="#dc2626" />
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
         ))}
-      </div>
+      </View>
 
       {filteredIngredients.length === 0 && (
-        <Card>
-          <CardContent className="text-center py-12">
-            <Package2 className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">
-              Aucun ingrédient trouvé
-            </h3>
-            <p className="text-gray-600">Commencez par ajouter votre premier ingrédient</p>
-          </CardContent>
-        </Card>
+        <View style={styles.noIngredientsCard}>
+          <Icon name="box" size={64} color="#9ca3af" style={styles.noIngredientsIcon} />
+          <Text style={styles.noIngredientsTitle}>Aucun ingrédient trouvé</Text>
+          <Text style={styles.noIngredientsText}>Commencez par ajouter votre premier ingrédient</Text>
+        </View>
       )}
-    </div>
+    </ScrollView>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f8fafc', // bg-gray-50
+  },
+  contentContainer: {
+    padding: 20,
+    paddingBottom: 40, // Add some padding at the bottom for scrollability
+  },
+  headerContainer: {
+    flexDirection: 'column',
+    marginBottom: 24, // space-y-6 equivalent on top-level
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#1f2937', // text-gray-900
+    marginBottom: 16,
+  },
+  lowStockAlert: {
+    marginTop: 8,
+    padding: 12,
+    backgroundColor: '#fef2f2', // bg-red-50
+    borderColor: '#fecaca', // border-red-200
+    borderWidth: 1,
+    borderRadius: 8,
+  },
+  lowStockText: {
+    color: '#b91c1c', // text-red-800
+    fontWeight: '600', // font-medium
+  },
+  addButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#059669', // bg-emerald-600
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    alignSelf: Platform.OS === 'web' ? 'flex-end' : 'flex-start', // Align button
+    marginTop: 16, // Added margin for spacing on mobile
+  },
+  addButtonText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 16,
+  },
+  iconMarginRight: {
+    marginRight: 8,
+  },
+  card: {
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    padding: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2, // Android shadow
+    marginBottom: 24,
+  },
+  filterContainer: {
+    flexDirection: 'column',
+    gap: 16,
+  },
+  searchInputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderColor: '#d1d5db', // border-gray-300
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingLeft: 12,
+  },
+  searchIcon: {
+    marginRight: 8,
+  },
+  searchInput: {
+    flex: 1,
+    height: 40,
+    fontSize: 16,
+    color: '#1f2937',
+  },
+  pickerContainer: {
+    borderColor: '#d1d5db',
+    borderWidth: 1,
+    borderRadius: 8,
+    // Overflow hidden to clip the picker on Android if needed
+    overflow: 'hidden',
+    height: 50, // Fixed height for consistency
+    justifyContent: 'center',
+  },
+  picker: {
+    height: 50, // Should match pickerContainer height
+    width: '100%',
+  },
+  formCard: {
+    borderColor: '#a7f3d0', // border-emerald-200
+    backgroundColor: '#ecfdf5', // bg-emerald-50
+  },
+  formHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#d1fae5', // bg-emerald-100
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderTopLeftRadius: 8,
+    borderTopRightRadius: 8,
+    marginBottom: 16, // Add margin to separate from content
+  },
+  formTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#065f46', // text-emerald-800
+  },
+  closeFormButton: {
+    padding: 8,
+  },
+  formContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+  },
+  formRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 16, // Equivalent of gap-6
+    marginBottom: 16,
+  },
+  formField: {
+    flex: 1,
+  },
+  formFieldFullWidth: {
+    marginBottom: 16,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#374151', // text-gray-700
+    marginBottom: 4,
+  },
+  input: {
+    borderColor: '#d1d5db',
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 16,
+    color: '#1f2937',
+    height: 44, // Consistent input height
+  },
+  formButtons: {
+    flexDirection: 'row',
+    gap: 16,
+    marginTop: 16,
+  },
+  submitButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#059669', // bg-emerald-600
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+  },
+  submitButtonText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 16,
+  },
+  cancelButton: {
+    borderColor: '#d1d5db',
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    backgroundColor: '#fff',
+  },
+  cancelButtonText: {
+    color: '#1f2937',
+    fontWeight: '600',
+    fontSize: 16,
+  },
+  ingredientsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 16, // Roughly translates to gap-6
+    marginBottom: 24,
+  },
+  ingredientCard: {
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2,
+    width: '48%', // For 2 columns on smaller screens (md:grid-cols-2)
+    marginBottom: 16, // Spacing between rows
+    // Adjust for larger screens
+    '@media (min-width: 768px)': { // md breakpoint
+      width: '31%', // For 3 columns (lg:grid-cols-3)
+    },
+    '@media (min-width: 1024px)': { // lg breakpoint
+      width: '23%', // For 4 columns (xl:grid-cols-4)
+    },
+  },
+  cardContent: {
+    padding: 16,
+  },
+  lowStockCard: {
+    borderColor: '#fca5a5', // border-red-300
+    backgroundColor: '#fef2f2', // bg-red-50
+    borderWidth: 1,
+  },
+  cardHeaderBadges: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  badge: {
+    borderRadius: 9999, // full rounded
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  badgeText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#fff', // Default badge text color, overridden by specific badge styles
+  },
+  badgeGreen: { backgroundColor: '#dcfce7', }, // bg-green-100
+  textGreen: { color: '#16a34a', }, // text-green-800
+  badgeRed: { backgroundColor: '#fee2e2', }, // bg-red-100
+  textRed: { color: '#ef4444', }, // text-red-800
+  badgeBlue: { backgroundColor: '#e0f2fe', }, // bg-blue-100
+  textBlue: { color: '#2563eb', }, // text-blue-800
+  badgeYellow: { backgroundColor: '#fef9c3', }, // bg-yellow-100
+  textYellow: { color: '#ca8a04', }, // text-yellow-800
+  badgePurple: { backgroundColor: '#ede9fe', }, // bg-purple-100
+  textPurple: { color: '#7c3aed', }, // text-purple-800
+  badgeOrange: { backgroundColor: '#ffedd5', }, // bg-orange-100
+  textOrange: { color: '#ea580c', }, // text-orange-800
+  badgeGray: { backgroundColor: '#e5e7eb', }, // bg-gray-100
+  textGray: { color: '#4b5563', }, // text-gray-800
+  badgeDestructive: {
+    backgroundColor: '#ef4444', // Red-600
+    color: '#fff',
+  },
+  cardImageContainer: {
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  ingredientImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 8,
+    resizeMode: 'cover',
+    marginBottom: 12,
+  },
+  noImageIconContainer: {
+    width: 80,
+    height: 80,
+    backgroundColor: '#e5e7eb', // bg-gray-200
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  ingredientName: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#1f2937',
+    marginBottom: 4,
+  },
+  ingredientDetails: {
+    marginBottom: 16,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  detailLabel: {
+    fontSize: 14,
+    color: '#4b5563', // text-gray-600
+  },
+  detailValue: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#4b5563',
+  },
+  cardActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  editButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderColor: '#d1d5db',
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingVertical: 8,
+  },
+  editButtonText: {
+    color: '#3b82f6', // blue-600
+    fontWeight: '600',
+  },
+  deleteButton: {
+    padding: 8,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderColor: '#fca5a5', // red-300
+    borderWidth: 1,
+  },
+  noIngredientsCard: {
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    paddingVertical: 48,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2,
+    marginBottom: 24,
+  },
+  noIngredientsIcon: {
+    marginBottom: 16,
+  },
+  noIngredientsTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#1f2937',
+    marginBottom: 8,
+  },
+  noIngredientsText: {
+    color: '#4b5563',
+    textAlign: 'center',
+  },
+});
 
 export default IngredientsManagement;

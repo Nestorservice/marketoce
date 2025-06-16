@@ -21,7 +21,7 @@ interface GoogleMapsAdminProps {
 }
 
 // Clé API Google Maps intégrée directement (à remplacer par votre vraie clé)
-const GOOGLE_MAPS_API_KEY = 'AIzaSyBGne0xZ4X8ApNTFEXxs7C6H0v0k2Q9rY4'; // Remplacez par votre clé
+const GOOGLE_MAPS_API_KEY = 'AIzaSyDqJtH6hpF1i1ct9qHzKsqHh4wzMwZTzfw';
 
 const GoogleMapsAdmin: React.FC<GoogleMapsAdminProps> = ({ markets, onAddMarket }) => {
   const mapRef = useRef<HTMLDivElement>(null);

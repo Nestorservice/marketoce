@@ -1,24 +1,50 @@
-import * as React from "react"
+import React from 'react';
+import { TextInput, StyleSheet } from 'react-native';
 
-import { cn } from "@/lib/utils"
+const cn = (...styles) => {
+  return styles.reduce((acc, style) => {
+    if (typeof style === 'object' && style !== null) {
+      return { ...acc, ...style };
+    }
+    return acc;
+  }, {});
+};
 
 export interface TextareaProps
-  extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {}
+  extends React.ComponentPropsWithoutRef<typeof TextInput> {}
 
-const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
+const Textarea = React.forwardRef(
   ({ className, ...props }, ref) => {
     return (
-      <textarea
-        className={cn(
-          "flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+      <TextInput
+        style={cn(
+          styles.textarea,
           className
         )}
         ref={ref}
+        multiline
+        textAlignVertical="top"
         {...props}
       />
-    )
+    );
   }
-)
-Textarea.displayName = "Textarea"
+);
+Textarea.displayName = 'Textarea';
 
-export { Textarea }
+const styles = StyleSheet.create({
+  textarea: {
+    minHeight: 80,
+    width: '100%',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    backgroundColor: '#ffffff',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    fontSize: 14,
+    color: '#111827',
+    opacity: props => props.disabled ? 0.5 : 1,
+  },
+});
+
+export { Textarea };

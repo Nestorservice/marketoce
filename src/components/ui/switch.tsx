@@ -1,27 +1,92 @@
-import * as React from "react"
-import * as SwitchPrimitives from "@radix-ui/react-switch"
+import * as React from 'react';
+import { View, TouchableOpacity, StyleSheet, Animated, ViewProps, TouchableOpacityProps } from 'react-native';
 
-import { cn } from "@/lib/utils"
+const cn = (...args: any[]) => Object.assign({}, ...args);
 
-const Switch = React.forwardRef<
-  React.ElementRef<typeof SwitchPrimitives.Root>,
-  React.ComponentPropsWithoutRef<typeof SwitchPrimitives.Root>
->(({ className, ...props }, ref) => (
-  <SwitchPrimitives.Root
-    className={cn(
-      "peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=unchecked]:bg-input",
-      className
-    )}
-    {...props}
-    ref={ref}
-  >
-    <SwitchPrimitives.Thumb
-      className={cn(
-        "pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0"
-      )}
-    />
-  </SwitchPrimitives.Root>
-))
-Switch.displayName = SwitchPrimitives.Root.displayName
+interface SwitchProps extends TouchableOpacityProps {
+  checked?: boolean;
+  onCheckedChange?: (checked: boolean) => void;
+}
 
-export { Switch }
+const Switch = React.forwardRef<View, SwitchProps>(
+  ({ style, checked = false, onCheckedChange, disabled, ...props }, ref) => {
+    const [isChecked, setIsChecked] = React.useState(checked);
+    const translateX = React.useRef(new Animated.Value(checked ? 20 : 0)).current;
+
+    React.useEffect(() => {
+      setIsChecked(checked);
+      Animated.timing(translateX, {
+        toValue: checked ? 20 : 0,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    }, [checked]);
+
+    const handlePress = () => {
+      const newChecked = !isChecked;
+      setIsChecked(newChecked);
+      onCheckedChange?.(newChecked);
+      Animated.timing(translateX, {
+        toValue: newChecked ? 20 : 0,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    };
+
+    return (
+      <TouchableOpacity
+        ref={ref}
+        style={[
+          styles.root,
+          isChecked ? styles.checked : styles.unchecked,
+          disabled && styles.disabled,
+          style,
+        ]}
+        activeOpacity={1}
+        disabled={disabled}
+        onPress={handlePress}
+        accessibilityRole="switch"
+        accessibilityState={{ checked: isChecked, disabled }}
+        {...props}
+      >
+        <Animated.View style={[styles.thumb, { transform: [{ translateX }] }]} />
+      </TouchableOpacity>
+    );
+  }
+);
+Switch.displayName = 'Switch';
+
+const styles = StyleSheet.create({
+  root: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: 44, // w-11
+    height: 24, // h-6
+    borderRadius: 9999, // rounded-full
+    borderWidth: 2,
+    borderColor: 'transparent',
+    padding: 1,
+  },
+  checked: {
+    backgroundColor: '#3b82f6', // bg-primary
+  },
+  unchecked: {
+    backgroundColor: '#d1d5db', // bg-input
+  },
+  disabled: {
+    opacity: 0.5,
+  },
+  thumb: {
+    width: 20, // w-5
+    height: 20, // h-5
+    borderRadius: 9999, // rounded-full
+    backgroundColor: '#ffffff', // bg-background
+    shadowColor: '#000', // shadow-lg
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5,
+  },
+});
+
+export { Switch };

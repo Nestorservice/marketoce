@@ -1,119 +1,296 @@
-import * as React from "react"
-import * as NavigationMenuPrimitive from "@radix-ui/react-navigation-menu"
-import { cva } from "class-variance-authority"
-import { ChevronDown } from "lucide-react"
+import * as React from 'react';
+import {
+  View,
+  TouchableOpacity,
+  Text,
+  StyleSheet,
+  Animated,
+  Pressable,
+  ViewProps,
+  TouchableOpacityProps,
+  TextProps,
+} from 'react-native';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons'; // Using MaterialIcons instead of lucide-react
 
-import { cn } from "@/lib/utils"
+const cn = (...args: any[]) => Object.assign({}, ...args);
 
-const NavigationMenu = React.forwardRef<
-  React.ElementRef<typeof NavigationMenuPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof NavigationMenuPrimitive.Root>
->(({ className, children, ...props }, ref) => (
-  <NavigationMenuPrimitive.Root
-    ref={ref}
-    className={cn(
-      "relative z-10 flex max-w-max flex-1 items-center justify-center",
-      className
-    )}
-    {...props}
-  >
-    {children}
-    <NavigationMenuViewport />
-  </NavigationMenuPrimitive.Root>
-))
-NavigationMenu.displayName = NavigationMenuPrimitive.Root.displayName
+const navigationMenuTriggerStyle = {
+  base: {
+    flexDirection: 'row',
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 6,
+    backgroundColor: '#ffffff',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#1f2937',
+  },
+  active: {
+    backgroundColor: '#f3f4f6',
+  },
+};
 
-const NavigationMenuList = React.forwardRef<
-  React.ElementRef<typeof NavigationMenuPrimitive.List>,
-  React.ComponentPropsWithoutRef<typeof NavigationMenuPrimitive.List>
->(({ className, ...props }, ref) => (
-  <NavigationMenuPrimitive.List
-    ref={ref}
-    className={cn(
-      "group flex flex-1 list-none items-center justify-center space-x-1",
-      className
-    )}
-    {...props}
-  />
-))
-NavigationMenuList.displayName = NavigationMenuPrimitive.List.displayName
+interface NavigationMenuProps extends ViewProps {
+  children: React.ReactNode;
+}
 
-const NavigationMenuItem = NavigationMenuPrimitive.Item
+const NavigationMenu = React.forwardRef<View, NavigationMenuProps>(
+  ({ style, children, ...props }, ref) => {
+    const [activeIndex, setActiveIndex] = React.useState<number | null>(null);
 
-const navigationMenuTriggerStyle = cva(
-  "group inline-flex h-10 w-max items-center justify-center rounded-md bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-none disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-accent/50 data-[state=open]:bg-accent/50"
-)
+    return (
+      <View
+        ref={ref}
+        style={[styles.root, style]}
+        {...props}
+      >
+        <NavigationMenuContext.Provider value={{ activeIndex, setActiveIndex }}>
+          {children}
+          <NavigationMenuViewport />
+        </NavigationMenuContext.Provider>
+      </View>
+    );
+  }
+);
+NavigationMenu.displayName = 'NavigationMenu';
 
-const NavigationMenuTrigger = React.forwardRef<
-  React.ElementRef<typeof NavigationMenuPrimitive.Trigger>,
-  React.ComponentPropsWithoutRef<typeof NavigationMenuPrimitive.Trigger>
->(({ className, children, ...props }, ref) => (
-  <NavigationMenuPrimitive.Trigger
-    ref={ref}
-    className={cn(navigationMenuTriggerStyle(), "group", className)}
-    {...props}
-  >
-    {children}{" "}
-    <ChevronDown
-      className="relative top-[1px] ml-1 h-3 w-3 transition duration-200 group-data-[state=open]:rotate-180"
-      aria-hidden="true"
-    />
-  </NavigationMenuPrimitive.Trigger>
-))
-NavigationMenuTrigger.displayName = NavigationMenuPrimitive.Trigger.displayName
-
-const NavigationMenuContent = React.forwardRef<
-  React.ElementRef<typeof NavigationMenuPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof NavigationMenuPrimitive.Content>
->(({ className, ...props }, ref) => (
-  <NavigationMenuPrimitive.Content
-    ref={ref}
-    className={cn(
-      "left-0 top-0 w-full data-[motion^=from-]:animate-in data-[motion^=to-]:animate-out data-[motion^=from-]:fade-in data-[motion^=to-]:fade-out data-[motion=from-end]:slide-in-from-right-52 data-[motion=from-start]:slide-in-from-left-52 data-[motion=to-end]:slide-out-to-right-52 data-[motion=to-start]:slide-out-to-left-52 md:absolute md:w-auto ",
-      className
-    )}
-    {...props}
-  />
-))
-NavigationMenuContent.displayName = NavigationMenuPrimitive.Content.displayName
-
-const NavigationMenuLink = NavigationMenuPrimitive.Link
-
-const NavigationMenuViewport = React.forwardRef<
-  React.ElementRef<typeof NavigationMenuPrimitive.Viewport>,
-  React.ComponentPropsWithoutRef<typeof NavigationMenuPrimitive.Viewport>
->(({ className, ...props }, ref) => (
-  <div className={cn("absolute left-0 top-full flex justify-center")}>
-    <NavigationMenuPrimitive.Viewport
-      className={cn(
-        "origin-top-center relative mt-1.5 h-[var(--radix-navigation-menu-viewport-height)] w-full overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-90 md:w-[var(--radix-navigation-menu-viewport-width)]",
-        className
-      )}
+const NavigationMenuList = React.forwardRef<View, ViewProps>(
+  ({ style, ...props }, ref) => (
+    <View
       ref={ref}
+      style={[styles.list, style]}
       {...props}
     />
-  </div>
-))
-NavigationMenuViewport.displayName =
-  NavigationMenuPrimitive.Viewport.displayName
+  )
+);
+NavigationMenuList.displayName = 'NavigationMenuList';
 
-const NavigationMenuIndicator = React.forwardRef<
-  React.ElementRef<typeof NavigationMenuPrimitive.Indicator>,
-  React.ComponentPropsWithoutRef<typeof NavigationMenuPrimitive.Indicator>
->(({ className, ...props }, ref) => (
-  <NavigationMenuPrimitive.Indicator
-    ref={ref}
-    className={cn(
-      "top-full z-[1] flex h-1.5 items-end justify-center overflow-hidden data-[state=visible]:animate-in data-[state=hidden]:animate-out data-[state=hidden]:fade-out data-[state=visible]:fade-in",
-      className
-    )}
-    {...props}
-  >
-    <div className="relative top-[60%] h-2 w-2 rotate-45 rounded-tl-sm bg-border shadow-md" />
-  </NavigationMenuPrimitive.Indicator>
-))
-NavigationMenuIndicator.displayName =
-  NavigationMenuPrimitive.Indicator.displayName
+const NavigationMenuItem: React.FC<ViewProps> = ({ children, ...props }) => (
+  <View {...props}>{children}</View>
+);
+
+interface NavigationMenuTriggerProps extends TouchableOpacityProps {
+  index?: number;
+}
+
+const NavigationMenuTrigger = React.forwardRef<TouchableOpacity, NavigationMenuTriggerProps>(
+  ({ style, children, index, ...props }, ref) => {
+    const { activeIndex, setActiveIndex } = React.useContext(NavigationMenuContext);
+    const isActive = index === activeIndex;
+    const rotateAnim = React.useRef(new Animated.Value(isActive ? 180 : 0)).current;
+
+    React.useEffect(() => {
+      Animated.timing(rotateAnim, {
+        toValue: isActive ? 180 : 0,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    }, [isActive]);
+
+    return (
+      <TouchableOpacity
+        ref={ref}
+        style={[styles.trigger, isActive && styles.triggerActive, style]}
+        activeOpacity={0.7}
+        onPress={() => setActiveIndex(isActive ? null : index)}
+        {...props}
+      >
+        <Text style={styles.triggerText}>{children}</Text>
+        <Animated.View style={{ transform: [{ rotate: rotateAnim.interpolate({ inputRange: [0, 180], outputRange: ['0deg', '180deg'] }) }] }}>
+          <MaterialIcons name="keyboard-arrow-down" size={12} color="#1f2937" />
+        </Animated.View>
+      </TouchableOpacity>
+    );
+  }
+);
+NavigationMenuTrigger.displayName = 'NavigationMenuTrigger';
+
+interface NavigationMenuContentProps extends ViewProps {
+  children: React.ReactNode;
+}
+
+const NavigationMenuContent = React.forwardRef<View, NavigationMenuContentProps>(
+  ({ style, children, ...props }, ref) => {
+    const { activeIndex } = React.useContext(NavigationMenuContext);
+    const fadeAnim = React.useRef(new Animated.Value(0)).current;
+
+    React.useEffect(() => {
+      Animated.timing(fadeAnim, {
+        toValue: activeIndex !== null ? 1 : 0,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    }, [activeIndex]);
+
+    if (activeIndex === null) return null;
+
+    return (
+      <Animated.View
+        ref={ref}
+        style={[styles.content, { opacity: fadeAnim }, style]}
+        {...props}
+      >
+        {children}
+      </Animated.View>
+    );
+  }
+);
+NavigationMenuContent.displayName = 'NavigationMenuContent';
+
+const NavigationMenuLink: React.FC<TextProps> = ({ children, style, ...props }) => (
+  <Text style={[styles.link, style]} {...props}>
+    {children}
+  </Text>
+);
+
+const NavigationMenuViewport = React.forwardRef<View, ViewProps>(
+  ({ style, ...props }, ref) => {
+    const { activeIndex } = React.useContext(NavigationMenuContext);
+    const scaleAnim = React.useRef(new Animated.Value(0.95)).current;
+
+    React.useEffect(() => {
+      Animated.timing(scaleAnim, {
+        toValue: activeIndex !== null ? 1 : 0.95,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    }, [activeIndex]);
+
+    if (activeIndex === null) return null;
+
+    return (
+      <Animated.View
+        ref={ref}
+        style={[styles.viewport, { transform: [{ scale: scaleAnim }] }, style]}
+        {...props}
+      />
+    );
+  }
+);
+NavigationMenuViewport.displayName = 'NavigationMenuViewport';
+
+const NavigationMenuIndicator = React.forwardRef<View, ViewProps>(
+  ({ style, ...props }, ref) => {
+    const { activeIndex } = React.useContext(NavigationMenuContext);
+    const fadeAnim = React.useRef(new Animated.Value(0)).current;
+
+    React.useEffect(() => {
+      Animated.timing(fadeAnim, {
+        toValue: activeIndex !== null ? 1 : 0,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    }, [activeIndex]);
+
+    if (activeIndex === null) return null;
+
+    return (
+      <Animated.View
+        ref={ref}
+        style={[styles.indicator, { opacity: fadeAnim }, style]}
+        {...props}
+      >
+        <View style={styles.indicatorDot} />
+      </Animated.View>
+    );
+  }
+);
+NavigationMenuIndicator.displayName = 'NavigationMenuIndicator';
+
+interface NavigationMenuContextType {
+  activeIndex: number | null;
+  setActiveIndex: (index: number | null) => void;
+}
+
+const NavigationMenuContext = React.createContext<NavigationMenuContextType>({
+  activeIndex: null,
+  setActiveIndex: () => {},
+});
+
+const styles = StyleSheet.create({
+  root: {
+    flexDirection: 'row',
+    maxWidth: 'max-content',
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+  },
+  list: {
+    flexDirection: 'row',
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  trigger: {
+    flexDirection: 'row',
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 6,
+    backgroundColor: '#ffffff',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  triggerActive: {
+    backgroundColor: '#f3f4f6',
+  },
+  triggerText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#1f2937',
+    marginRight: 4,
+  },
+  content: {
+    width: '100%',
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    borderRadius: 6,
+    padding: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5,
+  },
+  link: {
+    fontSize: 14,
+    color: '#1f2937',
+  },
+  viewport: {
+    marginTop: 6,
+    width: '100%',
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    borderRadius: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5,
+    overflow: 'hidden',
+  },
+  indicator: {
+    height: 6,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    zIndex: 1,
+  },
+  indicatorDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 1,
+    backgroundColor: '#d1d5db',
+    transform: [{ rotate: '45deg' }],
+    marginTop: 2,
+  },
+});
 
 export {
   navigationMenuTriggerStyle,
@@ -125,4 +302,4 @@ export {
   NavigationMenuLink,
   NavigationMenuIndicator,
   NavigationMenuViewport,
-}
+};

@@ -1,131 +1,303 @@
-import * as SheetPrimitive from "@radix-ui/react-dialog"
-import { cva, type VariantProps } from "class-variance-authority"
-import { X } from "lucide-react"
-import * as React from "react"
+import * as React from 'react';
+import {
+  View,
+  TouchableOpacity,
+  Text,
+  StyleSheet,
+  Animated,
+  Dimensions,
+  Modal,
+  Pressable,
+  ViewProps,
+  TouchableOpacityProps,
+  TextProps,
+} from 'react-native';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons'; // Using MaterialIcons instead of lucide-react
 
-import { cn } from "@/lib/utils"
+const cn = (...args: any[]) => Object.assign({}, ...args);
 
-const Sheet = SheetPrimitive.Root
+const sheetVariants = {
+  top: {
+    top: 0,
+    left: 0,
+    right: 0,
+    borderBottomWidth: 1,
+    borderColor: '#d1d5db',
+    transform: [{ translateY: -Dimensions.get('window').height }],
+    openTransform: [{ translateY: 0 }],
+    closeTransform: [{ translateY: -Dimensions.get('window').height }],
+  },
+  bottom: {
+    bottom: 0,
+    left: 0,
+    right: 0,
+    borderTopWidth: 1,
+    borderColor: '#d1d5db',
+    transform: [{ translateY: Dimensions.get('window').height }],
+    openTransform: [{ translateY: 0 }],
+    closeTransform: [{ translateY: Dimensions.get('window').height }],
+  },
+  left: {
+    top: 0,
+    bottom: 0,
+    left: 0,
+    width: Dimensions.get('window').width * 0.75,
+    maxWidth: 384, // sm:max-w-sm
+    borderRightWidth: 1,
+    borderColor: '#d1d5db',
+    transform: [{ translateX: -Dimensions.get('window').width }],
+    openTransform: [{ translateX: 0 }],
+    closeTransform: [{ translateX: -Dimensions.get('window').width }],
+  },
+  right: {
+    top: 0,
+    bottom: 0,
+    right: 0,
+    width: Dimensions.get('window').width * 0.75,
+    maxWidth: 384, // sm:max-w-sm
+    borderLeftWidth: 1,
+    borderColor: '#d1d5db',
+    transform: [{ translateX: Dimensions.get('window').width }],
+    openTransform: [{ translateX: 0 }],
+    closeTransform: [{ translateX: Dimensions.get('window').width }],
+  },
+};
 
-const SheetTrigger = SheetPrimitive.Trigger
-
-const SheetClose = SheetPrimitive.Close
-
-const SheetPortal = SheetPrimitive.Portal
-
-const SheetOverlay = React.forwardRef<
-  React.ElementRef<typeof SheetPrimitive.Overlay>,
-  React.ComponentPropsWithoutRef<typeof SheetPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-  <SheetPrimitive.Overlay
-    className={cn(
-      "fixed inset-0 z-50 bg-black/80  data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
-      className
-    )}
-    {...props}
-    ref={ref}
-  />
-))
-SheetOverlay.displayName = SheetPrimitive.Overlay.displayName
-
-const sheetVariants = cva(
-  "fixed z-50 gap-4 bg-background p-6 shadow-lg transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:duration-500",
-  {
-    variants: {
-      side: {
-        top: "inset-x-0 top-0 border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
-        bottom:
-          "inset-x-0 bottom-0 border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
-        left: "inset-y-0 left-0 h-full w-3/4 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm",
-        right:
-          "inset-y-0 right-0 h-full w-3/4  border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm",
-      },
-    },
-    defaultVariants: {
-      side: "right",
-    },
-  }
-)
-
-interface SheetContentProps
-  extends React.ComponentPropsWithoutRef<typeof SheetPrimitive.Content>,
-  VariantProps<typeof sheetVariants> { }
-
-const SheetContent = React.forwardRef<
-  React.ElementRef<typeof SheetPrimitive.Content>,
-  SheetContentProps
->(({ side = "right", className, children, ...props }, ref) => (
-  <SheetPortal>
-    <SheetOverlay />
-    <SheetPrimitive.Content
-      ref={ref}
-      className={cn(sheetVariants({ side }), className)}
-      {...props}
-    >
-      {children}
-      <SheetPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary">
-        <X className="h-4 w-4" />
-        <span className="sr-only">Close</span>
-      </SheetPrimitive.Close>
-    </SheetPrimitive.Content>
-  </SheetPortal>
-))
-SheetContent.displayName = SheetPrimitive.Content.displayName
-
-const SheetHeader = ({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) => (
-  <div
-    className={cn(
-      "flex flex-col space-y-2 text-center sm:text-left",
-      className
-    )}
-    {...props}
-  />
-)
-SheetHeader.displayName = "SheetHeader"
-
-const SheetFooter = ({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) => (
-  <div
-    className={cn(
-      "flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2",
-      className
-    )}
-    {...props}
-  />
-)
-SheetFooter.displayName = "SheetFooter"
-
-const SheetTitle = React.forwardRef<
-  React.ElementRef<typeof SheetPrimitive.Title>,
-  React.ComponentPropsWithoutRef<typeof SheetPrimitive.Title>
->(({ className, ...props }, ref) => (
-  <SheetPrimitive.Title
-    ref={ref}
-    className={cn("text-lg font-semibold text-foreground", className)}
-    {...props}
-  />
-))
-SheetTitle.displayName = SheetPrimitive.Title.displayName
-
-const SheetDescription = React.forwardRef<
-  React.ElementRef<typeof SheetPrimitive.Description>,
-  React.ComponentPropsWithoutRef<typeof SheetPrimitive.Description>
->(({ className, ...props }, ref) => (
-  <SheetPrimitive.Description
-    ref={ref}
-    className={cn("text-sm text-muted-foreground", className)}
-    {...props}
-  />
-))
-SheetDescription.displayName = SheetPrimitive.Description.displayName
-
-export {
-  Sheet, SheetClose,
-  SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetOverlay, SheetPortal, SheetTitle, SheetTrigger
+interface SheetProps {
+  children: React.ReactNode;
 }
 
+const Sheet: React.FC<SheetProps> = ({ children }) => {
+  const [isOpen, setIsOpen] = React.useState(false);
+  return (
+    <SheetContext.Provider value={{ isOpen, setIsOpen }}>
+      {children}
+    </SheetContext.Provider>
+  );
+};
+
+interface SheetContextType {
+  isOpen: boolean;
+  setIsOpen: (open: boolean) => void;
+}
+
+const SheetContext = React.createContext<SheetContextType>({
+  isOpen: false,
+  setIsOpen: () => {},
+});
+
+const SheetTrigger = React.forwardRef<TouchableOpacity, TouchableOpacityProps>(
+  ({ children, onPress, ...props }, ref) => {
+    const { setIsOpen } = React.useContext(SheetContext);
+    return (
+      <TouchableOpacity
+        ref={ref}
+        onPress={(e) => {
+          setIsOpen(true);
+          onPress?.(e);
+        }}
+        activeOpacity={0.7}
+        {...props}
+      >
+        {children}
+      </TouchableOpacity>
+    );
+  }
+);
+SheetTrigger.displayName = 'SheetTrigger';
+
+const SheetClose = React.forwardRef<TouchableOpacity, TouchableOpacityProps>(
+  ({ children, onPress, ...props }, ref) => {
+    const { setIsOpen } = React.useContext(SheetContext);
+    return (
+      <TouchableOpacity
+        ref={ref}
+        onPress={(e) => {
+          setIsOpen(false);
+          onPress?.(e);
+        }}
+        activeOpacity={0.7}
+        {...props}
+      >
+        {children}
+      </TouchableOpacity>
+    );
+  }
+);
+SheetClose.displayName = 'SheetClose';
+
+const SheetPortal: React.FC<{ children: React.ReactNode }> = ({ children }) => <>{children}</>;
+
+const SheetOverlay = React.forwardRef/View, ViewProps>(
+  ({ style, ...props }, ref) => {
+    const { isOpen } = React.useContext(SheetContext);
+    const fadeAnim = React.useRef(new Animated.Value(0)).current;
+
+    React.useEffect(() => {
+      Animated.timing(fadeAnim, {
+        toValue: isOpen ? 1 : 0,
+        duration: 300,
+        useNativeDriver: true,
+      }).start();
+    }, [isOpen]);
+
+    if (!isOpen) return null;
+
+    return (
+      <Animated.View
+        ref={ref}
+        style={[styles.overlay, { opacity: fadeAnim }, style]}
+        {...props}
+      />
+    );
+  }
+);
+SheetOverlay.displayName = 'SheetOverlay';
+
+interface SheetContentProps extends ViewProps {
+  side?: 'top' | 'bottom' | 'left' | 'right';
+}
+
+const SheetContent = React.forwardRef<View, SheetContentProps>(
+  ({ side = 'right', style, children, ...props }, ref) => {
+    const { isOpen, setIsOpen } = React.useContext(SheetContext);
+    const translateAnim = React.useRef(new Animated.Value(0)).current;
+
+    React.useEffect(() => {
+      Animated.timing(translateAnim, {
+        toValue: isOpen ? 1 : 0,
+        duration: isOpen ? 500 : 300,
+        useNativeDriver: true,
+      }).start();
+    }, [isOpen]);
+
+    if (!isOpen) return null;
+
+    const variantStyles = sheetVariants[side];
+    const transform = [
+      {
+        [side === 'top' || side === 'bottom' ? 'translateY' : 'translateX']: translateAnim.interpolate({
+          inputRange: [0, 1],
+          outputRange: [
+            side === 'top' || side === 'left' ? -Dimensions.get('window')[side === 'top' ? 'height' : 'width'] : Dimensions.get('window')[side === 'bottom' ? 'height' : 'width'],
+            0,
+          ],
+        }),
+      },
+    ];
+
+    return (
+      <Modal visible={isOpen} transparent animationType="none">
+        <SheetOverlay />
+        <Animated.View
+          ref={ref}
+          style={[styles.content, variantStyles, { transform }, style]}
+          {...props}
+        >
+          {children}
+          <SheetClose style={styles.closeButton}>
+            <MaterialIcons name="close" size={16} color="#1f2937" />
+            <Text style={styles.srOnly}>Close</Text>
+          </SheetClose>
+        </Animated.View>
+      </Modal>
+    );
+  }
+);
+SheetContent.displayName = 'SheetContent';
+
+const SheetHeader = ({ style, ...props }: ViewProps) => (
+  <View style={[styles.header, style]} {...props} />
+);
+SheetHeader.displayName = 'SheetHeader';
+
+const SheetFooter = ({ style, ...props }: ViewProps) => (
+  <View style={[styles.footer, style]} {...props} />
+);
+SheetFooter.displayName = 'SheetFooter';
+
+const SheetTitle = React.forwardRef<Text, TextProps>(
+  ({ style, ...props }, ref) => (
+    <Text ref={ref} style={[styles.title, style]} {...props} />
+  )
+);
+SheetTitle.displayName = 'SheetTitle';
+
+const SheetDescription = React.forwardRef<Text, TextProps>(
+  ({ style, ...props }, ref) => (
+    <Text ref={ref} style={[styles.description, style]} {...props} />
+  )
+);
+SheetDescription.displayName = 'SheetDescription';
+
+const styles = StyleSheet.create({
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.8)', // bg-black/80
+    zIndex: 50,
+  },
+  content: {
+    position: 'absolute',
+    zIndex: 50,
+    padding: 24, // p-6
+    backgroundColor: '#ffffff', // bg-background
+    shadowColor: '#000', // shadow-lg
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5,
+  },
+  closeButton: {
+    position: 'absolute',
+    right: 16,
+    top: 16,
+    borderRadius: 4,
+    opacity: 0.7,
+    padding: 4,
+    backgroundColor: '#e5e7eb', // data-[state=open]:bg-secondary
+  },
+  header: {
+    flexDirection: 'column',
+    gap: 8,
+    alignItems: 'center',
+  },
+  footer: {
+    flexDirection: 'column-reverse',
+    gap: 8,
+    alignItems: 'flex-end',
+  },
+  title: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#1f2937', // text-foreground
+  },
+  description: {
+    fontSize: 14,
+    color: '#6b7280', // text-muted-foreground
+  },
+  srOnly: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    padding: 0,
+    margin: -1,
+    overflow: 'hidden',
+  },
+});
+
+export {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetOverlay,
+  SheetPortal,
+  SheetTitle,
+  SheetTrigger,
+};

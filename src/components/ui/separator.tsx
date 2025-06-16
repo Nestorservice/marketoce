@@ -1,29 +1,41 @@
-import * as React from "react"
-import * as SeparatorPrimitive from "@radix-ui/react-separator"
+import * as React from 'react';
+import { View, StyleSheet, ViewProps } from 'react-native';
 
-import { cn } from "@/lib/utils"
+const cn = (...args: any[]) => Object.assign({}, ...args);
 
-const Separator = React.forwardRef<
-  React.ElementRef<typeof SeparatorPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof SeparatorPrimitive.Root>
->(
-  (
-    { className, orientation = "horizontal", decorative = true, ...props },
-    ref
-  ) => (
-    <SeparatorPrimitive.Root
+interface SeparatorProps extends ViewProps {
+  orientation?: 'horizontal' | 'vertical';
+  decorative?: boolean;
+}
+
+const Separator = React.forwardRef<View, SeparatorProps>(
+  ({ style, orientation = 'horizontal', decorative = true, ...props }, ref) => (
+    <View
       ref={ref}
-      decorative={decorative}
-      orientation={orientation}
-      className={cn(
-        "shrink-0 bg-border",
-        orientation === "horizontal" ? "h-[1px] w-full" : "h-full w-[1px]",
-        className
-      )}
+      style={[
+        styles.separator,
+        orientation === 'horizontal' ? styles.horizontal : styles.vertical,
+        style,
+      ]}
+      accessibilityElementsHidden={decorative}
       {...props}
     />
   )
-)
-Separator.displayName = SeparatorPrimitive.Root.displayName
+);
+Separator.displayName = 'Separator';
 
-export { Separator }
+const styles = StyleSheet.create({
+  separator: {
+    backgroundColor: '#d1d5db', // bg-border
+  },
+  horizontal: {
+    height: 1,
+    width: '100%',
+  },
+  vertical: {
+    width: 1,
+    height: '100%',
+  },
+});
+
+export { Separator };

@@ -1,28 +1,163 @@
-import * as React from "react"
-import * as TooltipPrimitive from "@radix-ui/react-tooltip"
+import React, { useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { cn } from '@/lib/utils';
 
-import { cn } from "@/lib/utils"
+const TooltipContext = React.createContext(null);
 
-const TooltipProvider = TooltipPrimitive.Provider
+const TooltipProvider = ({ children, delayDuration = 400, skipDelayDuration = 300, disableHoverableContent = false }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [content, setContent] = useState(null);
+  const [triggerRect, setTriggerRect] = useState(null);
 
-const Tooltip = TooltipPrimitive.Root
+  return (
+    <TooltipContext.Provider
+      value={{
+        isOpen,
+        setIsOpen,
+        content,
+        setContent,
+        triggerRect,
+        setTriggerRect,
+        delayDuration,
+        skipDelayDuration,
+        disableHoverableContent,
+      }}
+    >
+      {children}
+    </TooltipContext.Provider>
+  );
+};
 
-const TooltipTrigger = TooltipPrimitive.Trigger
+const Tooltip = ({ children }) => {
+  return <View>{children}</View>;
+};
 
-const TooltipContent = React.forwardRef<
-  React.ElementRef<typeof TooltipPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
->(({ className, sideOffset = 4, ...props }, ref) => (
-  <TooltipPrimitive.Content
-    ref={ref}
-    sideOffset={sideOffset}
-    className={cn(
-      "z-50 overflow-hidden rounded-md border bg-popover px-3 py-1.5 text-sm text-popover-foreground shadow-md animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-      className
-    )}
-    {...props}
-  />
-))
-TooltipContent.displayName = TooltipPrimitive.Content.displayName
+const TooltipTrigger = ({ children, asChild, ...props }) => {
+  const { setIsOpen, setContent, setTriggerRect, delayDuration } = useContext(TooltipContext);
+  const timeoutRef = React.useRef(null);
 
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }
+  const handlePressIn = (event) => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    timeoutRef.current = setTimeout(() => {
+      setIsOpen(true);
+      event.target.measure((x, y, width, height, pageX, pageY) => {
+        setTriggerRect({ x, y, width, height, pageX, pageY });
+      });
+    }, delayDuration);
+  };
+
+  const handlePressOut = () => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    setIsOpen(false);
+  };
+
+  return (
+    <TouchableOpacity
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
+      {...props}
+    >
+      {children}
+    </TouchableOpacity>
+  );
+};
+
+const TooltipContent = React.forwardRef(
+  ({ className, sideOffset = 4, side = 'top', children, ...props }, ref) => {
+    const { isOpen, triggerRect } = useContext(TooltipContext);
+    const [fadeAnim] = useState(new Animated.Value(0));
+    const [translateAnim] = useState(new Animated.Value(side === 'top' || side === 'bottom' ? 10 : 0));
+
+    useEffect(() => {
+      if (isOpen) {
+        Animated.parallel([
+          Animated.timing(fadeAnim, {
+            toValue: 1,
+            duration: 200,
+            useNativeDriver: true,
+          }),
+          Animated.timing(translateAnim, {
+            toValue: 0,
+            duration: 200,
+            useNativeDriver: true,
+          }),
+        ]).start();
+      } else {
+        Animated.parallel([
+          Animated.timing(fadeAnim, {
+            toValue: 0,
+            duration: 200,
+            useNativeDriver: true,
+          }),
+          Animated.timing(translateAnim, {
+            toValue: side === 'top' || side === 'bottom' ? 10 : 0,
+            duration: 200,
+            useNativeDriver: true,
+          }),
+        ]).start();
+      }
+    }, [isOpen]);
+
+    if (!isOpen || !triggerRect) return null;
+
+    const positionStyles = {
+      top: {
+        bottom: triggerRect.pageY + triggerRect.height + sideOffset,
+        left: triggerRect.pageX + triggerRect.width / 2,
+        transform: [{ translateX: -50 }],
+      },
+      bottom: {
+        top: triggerRect.pageY + sideOffset,
+        left: triggerRect.pageX + triggerRect.width / 2,
+        transform: [{ translateX: -50 }],
+      },
+      left: {
+        right: triggerRect.pageX + triggerRect.width + sideOffset,
+        top: triggerRect.pageY + triggerRect.height / 2,
+        transform: [{ translateY: -50 }],
+      },
+      right: {
+        left: triggerRect.pageX + sideOffset,
+        top: triggerRect.pageY + triggerRect.height / 2,
+        transform: [{ translateY: -50 }],
+      },
+    };
+
+    return (
+      <Animated.View
+        ref={ref}
+        style={[
+          cn(styles.content, className),
+          positionStyles[side],
+          { opacity: fadeAnim, transform: [{ translateY: translateAnim }] },
+        ]}
+        {...props}
+      >
+        <Text style={styles.contentText}>{children}</Text>
+      </Animated.View>
+    );
+  }
+);
+TooltipContent.displayName = 'TooltipContent';
+
+const styles = StyleSheet.create({
+  content: {
+    backgroundColor: '#1f2937',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 4,
+    zIndex: 50,
+    position: 'absolute',
+  },
+  contentText: {
+    fontSize: 14,
+    color: '#ffffff',
+  },
+});
+
+export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider };

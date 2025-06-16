@@ -20,18 +20,18 @@ export const AuthProvider = ({ children }) => {
 
   const register = async (email, password, firstName, lastName) => {
     try {
-      console.log('Début de l\'inscription...');
+      console.log('Starting registration...');
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
-      console.log('Utilisateur créé :', user.uid, user.email);
+      console.log('User created:', user.uid, user.email);
 
       await updateProfile(user, {
         displayName: `${firstName} ${lastName}`,
       });
-      console.log('Profil mis à jour :', user.displayName);
+      console.log('Profile updated:', user.displayName);
 
       if (!auth.currentUser) {
-        throw new Error('Aucun utilisateur authentifié trouvé.');
+        throw new Error('No authenticated user found.');
       }
 
       await setDoc(doc(db, 'users', user.uid), {
@@ -40,25 +40,25 @@ export const AuthProvider = ({ children }) => {
         email,
         createdAt: new Date().toISOString(),
       });
-      console.log('Document utilisateur créé dans Firestore');
+      console.log('User document created in Firestore');
 
       return user;
     } catch (error) {
-      console.error('Erreur dans register :', error);
+      console.error('Error in register:', error);
       if (error.code === 'auth/network-request-failed') {
         Toast.show({
           type: 'error',
-          text1: 'Erreur de connexion réseau. Veuillez vérifier votre connexion Internet.',
+          text1: 'Network error. Please check your internet connection.',
         });
       } else if (error.code === 'permission-denied') {
         Toast.show({
           type: 'error',
-          text1: 'Permissions insuffisantes pour écrire dans la base de données.',
+          text1: 'Insufficient permissions to write to the database.',
         });
       } else {
         Toast.show({
           type: 'error',
-          text1: `Erreur lors de l'inscription : ${error.message}`,
+          text1: `Registration error: ${error.message}`,
         });
       }
       throw error;
@@ -67,37 +67,37 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (email, password) => {
     try {
-      console.log('Début de la connexion...');
+      console.log('Starting login...');
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
-      console.log('Utilisateur connecté :', user.uid, user.email);
+      console.log('User logged in:', user.uid, user.email);
       return user;
     } catch (error) {
-      console.error('Erreur dans login :', error);
+      console.error('Error in login:', error);
       if (error.code === 'auth/wrong-password') {
         Toast.show({
           type: 'error',
-          text1: 'Mot de passe incorrect.',
+          text1: 'Incorrect password.',
         });
       } else if (error.code === 'auth/user-not-found') {
         Toast.show({
           type: 'error',
-          text1: 'Aucun utilisateur trouvé avec cet email.',
+          text1: 'No user found with this email.',
         });
       } else if (error.code === 'auth/invalid-credential') {
         Toast.show({
           type: 'error',
-          text1: 'Identifiants invalides.',
+          text1: 'Invalid credentials.',
         });
       } else if (error.code === 'auth/network-request-failed') {
         Toast.show({
           type: 'error',
-          text1: 'Erreur de connexion réseau. Veuillez vérifier votre connexion Internet.',
+          text1: 'Network error. Please check your internet connection.',
         });
       } else {
         Toast.show({
           type: 'error',
-          text1: `Erreur lors de la connexion : ${error.message}`,
+          text1: `Login error: ${error.message}`,
         });
       }
       throw error;
@@ -107,7 +107,7 @@ export const AuthProvider = ({ children }) => {
   const updateUserProfile = async (updates) => {
     try {
       if (!auth.currentUser) {
-        throw new Error("Aucun utilisateur connecté.");
+        throw new Error('No user is currently logged in.');
       }
 
       const { displayName, firstName, lastName, email, ...rest } = updates;
@@ -115,7 +115,7 @@ export const AuthProvider = ({ children }) => {
 
       if (displayName) {
         await updateProfile(auth.currentUser, { displayName });
-        console.log('Profil Firebase Auth mis à jour.');
+        console.log('Firebase Auth profile updated.');
       }
 
       const userRef = doc(db, 'users', uid);
@@ -130,20 +130,38 @@ export const AuthProvider = ({ children }) => {
         };
 
         await updateDoc(userRef, updatedData);
-        console.log('Document Firestore mis à jour :', updatedData);
+        console.log('Firestore document updated:', updatedData);
       } else {
-        throw new Error("Document utilisateur introuvable dans Firestore.");
+        throw new Error('User document not found in Firestore.');
       }
 
       Toast.show({
         type: 'success',
-        text1: "Profil mis à jour avec succès !",
+        text1: 'Profile updated successfully!',
       });
     } catch (error) {
-      console.error('Erreur dans updateUserProfile :', error);
+      console.error('Error in updateUserProfile:', error);
       Toast.show({
         type: 'error',
-        text1: `Erreur lors de la mise à jour du profil : ${error.message}`,
+        text1: `Error updating profile: ${error.message}`,
+      });
+      throw error;
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await auth.signOut();
+      console.log('User logged out');
+      Toast.show({
+        type: 'success',
+        text1: 'Successfully logged out!',
+      });
+    } catch (error) {
+      console.error('Error in logout:', error);
+      Toast.show({
+        type: 'error',
+        text1: `Logout error: ${error.message}`,
       });
       throw error;
     }
@@ -153,7 +171,7 @@ export const AuthProvider = ({ children }) => {
     const unsubscribe = auth.onAuthStateChanged((user) => {
       setCurrentUser(user);
       setLoading(false);
-      console.log('État d\'authentification changé :', user ? user.uid : 'Aucun utilisateur');
+      console.log('Auth state changed:', user ? user.uid : 'No user');
     });
 
     return unsubscribe;
@@ -163,6 +181,7 @@ export const AuthProvider = ({ children }) => {
     currentUser,
     register,
     login,
+    logout,
     updateUserProfile,
   };
 

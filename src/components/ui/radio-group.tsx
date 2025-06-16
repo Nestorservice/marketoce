@@ -1,42 +1,83 @@
-import * as React from "react"
-import * as RadioGroupPrimitive from "@radix-ui/react-radio-group"
-import { Circle } from "lucide-react"
+import * as React from 'react';
+import { View, TouchableOpacity, StyleSheet, ViewProps, TouchableOpacityProps } from 'react-native';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons'; // Using MaterialIcons instead of lucide-react
 
-import { cn } from "@/lib/utils"
+const cn = (...args: any[]) => Object.assign({}, ...args);
 
-const RadioGroup = React.forwardRef<
-  React.ElementRef<typeof RadioGroupPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Root>
->(({ className, ...props }, ref) => {
-  return (
-    <RadioGroupPrimitive.Root
-      className={cn("grid gap-2", className)}
-      {...props}
+interface RadioGroupProps extends ViewProps {
+  value?: string;
+  onValueChange?: (value: string) => void;
+}
+
+const RadioGroup = React.forwardRef<View, RadioGroupProps>(
+  ({ style, children, ...props }, ref) => (
+    <View
       ref={ref}
-    />
-  )
-})
-RadioGroup.displayName = RadioGroupPrimitive.Root.displayName
-
-const RadioGroupItem = React.forwardRef<
-  React.ElementRef<typeof RadioGroupPrimitive.Item>,
-  React.ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Item>
->(({ className, ...props }, ref) => {
-  return (
-    <RadioGroupPrimitive.Item
-      ref={ref}
-      className={cn(
-        "aspect-square h-4 w-4 rounded-full border border-primary text-primary ring-offset-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
-        className
-      )}
+      style={[styles.root, style]}
       {...props}
     >
-      <RadioGroupPrimitive.Indicator className="flex items-center justify-center">
-        <Circle className="h-2.5 w-2.5 fill-current text-current" />
-      </RadioGroupPrimitive.Indicator>
-    </RadioGroupPrimitive.Item>
+      {children}
+    </View>
   )
-})
-RadioGroupItem.displayName = RadioGroupPrimitive.Item.displayName
+);
+RadioGroup.displayName = 'RadioGroup';
 
-export { RadioGroup, RadioGroupItem }
+interface RadioGroupItemProps extends TouchableOpacityProps {
+  value: string;
+}
+
+const RadioGroupItem = React.forwardRef<TouchableOpacity, RadioGroupItemProps>(
+  ({ style, value, disabled, onPress, ...props }, ref) => {
+    const { value: groupValue, onValueChange } = props as RadioGroupProps;
+    const isSelected = groupValue === value;
+
+    return (
+      <TouchableOpacity
+        ref={ref}
+        style={[styles.item, disabled && styles.disabled, style]}
+        activeOpacity={0.7}
+        disabled={disabled}
+        onPress={(e) => {
+          onValueChange?.(value);
+          onPress?.(e);
+        }}
+        {...props}
+      >
+        <View style={[styles.indicator, isSelected && styles.indicatorSelected]}>
+          {isSelected && <MaterialIcons name="circle" size={10} color="#3b82f6" />}
+        </View>
+      </TouchableOpacity>
+    );
+  }
+);
+RadioGroupItem.displayName = 'RadioGroupItem';
+
+const styles = StyleSheet.create({
+  root: {
+    display: 'grid',
+    gap: 8,
+  },
+  item: {
+    width: 16,
+    height: 16,
+    borderRadius: 9999, // rounded-full
+    borderWidth: 1,
+    borderColor: '#3b82f6', // border-primary
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  disabled: {
+    opacity: 0.5,
+  },
+  indicator: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  indicatorSelected: {
+    backgroundColor: 'transparent',
+  },
+});
+
+export { RadioGroup, RadioGroupItem };

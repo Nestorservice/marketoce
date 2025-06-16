@@ -1,148 +1,278 @@
-import * as React from "react"
-import * as SelectPrimitive from "@radix-ui/react-select"
-import { Check, ChevronDown, ChevronUp } from "lucide-react"
+import * as React from 'react';
+import {
+  View,
+  TouchableOpacity,
+  Text,
+  StyleSheet,
+  Animated,
+  ScrollView,
+  FlatList,
+  Pressable,
+  ViewProps,
+  TouchableOpacityProps,
+  TextProps,
+} from 'react-native';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons'; // Using MaterialIcons instead of lucide-react
 
-import { cn } from "@/lib/utils"
+const cn = (...args: any[]) => Object.assign({}, ...args);
 
-const Select = SelectPrimitive.Root
+interface SelectProps {
+  children: React.ReactNode;
+  value?: string;
+  onValueChange?: (value: string) => void;
+}
 
-const SelectGroup = SelectPrimitive.Group
+const Select: React.FC<SelectProps> = ({ children, value, onValueChange }) => {
+  const [isOpen, setIsOpen] = React.useState(false);
+  return (
+    <SelectContext.Provider value={{ isOpen, setIsOpen, value, onValueChange }}>
+      {children}
+    </SelectContext.Provider>
+  );
+};
 
-const SelectValue = SelectPrimitive.Value
+interface SelectContextType {
+  isOpen: boolean;
+  setIsOpen: (open: boolean) => void;
+  value?: string;
+  onValueChange?: (value: string) => void;
+}
 
-const SelectTrigger = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Trigger>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>
->(({ className, children, ...props }, ref) => (
-  <SelectPrimitive.Trigger
-    ref={ref}
-    className={cn(
-      "flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
-      className
-    )}
-    {...props}
-  >
+const SelectContext = React.createContext<SelectContextType>({
+  isOpen: false,
+  setIsOpen: () => {},
+  value: undefined,
+  onValueChange: undefined,
+});
+
+const SelectGroup: React.FC<ViewProps> = ({ children, ...props }) => (
+  <View {...props}>{children}</View>
+);
+
+const SelectValue: React.FC<TextProps> = ({ children, style, ...props }) => (
+  <Text style={[styles.valueText, style]} {...props}>
     {children}
-    <SelectPrimitive.Icon asChild>
-      <ChevronDown className="h-4 w-4 opacity-50" />
-    </SelectPrimitive.Icon>
-  </SelectPrimitive.Trigger>
-))
-SelectTrigger.displayName = SelectPrimitive.Trigger.displayName
+  </Text>
+);
 
-const SelectScrollUpButton = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.ScrollUpButton>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.ScrollUpButton>
->(({ className, ...props }, ref) => (
-  <SelectPrimitive.ScrollUpButton
-    ref={ref}
-    className={cn(
-      "flex cursor-default items-center justify-center py-1",
-      className
-    )}
-    {...props}
-  >
-    <ChevronUp className="h-4 w-4" />
-  </SelectPrimitive.ScrollUpButton>
-))
-SelectScrollUpButton.displayName = SelectPrimitive.ScrollUpButton.displayName
-
-const SelectScrollDownButton = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.ScrollDownButton>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.ScrollDownButton>
->(({ className, ...props }, ref) => (
-  <SelectPrimitive.ScrollDownButton
-    ref={ref}
-    className={cn(
-      "flex cursor-default items-center justify-center py-1",
-      className
-    )}
-    {...props}
-  >
-    <ChevronDown className="h-4 w-4" />
-  </SelectPrimitive.ScrollDownButton>
-))
-SelectScrollDownButton.displayName =
-  SelectPrimitive.ScrollDownButton.displayName
-
-const SelectContent = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
->(({ className, children, position = "popper", ...props }, ref) => (
-  <SelectPrimitive.Portal>
-    <SelectPrimitive.Content
-      ref={ref}
-      className={cn(
-        "relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-        position === "popper" &&
-          "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
-        className
-      )}
-      position={position}
-      {...props}
-    >
-      <SelectScrollUpButton />
-      <SelectPrimitive.Viewport
-        className={cn(
-          "p-1",
-          position === "popper" &&
-            "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]"
-        )}
+const SelectTrigger = React.forwardRef<TouchableOpacity, TouchableOpacityProps>(
+  ({ style, children, ...props }, ref) => {
+    const { setIsOpen } = React.useContext(SelectContext);
+    return (
+      <TouchableOpacity
+        ref={ref}
+        style={[styles.trigger, style]}
+        activeOpacity={0.7}
+        onPress={() => setIsOpen(true)}
+        {...props}
       >
         {children}
-      </SelectPrimitive.Viewport>
-      <SelectScrollDownButton />
-    </SelectPrimitive.Content>
-  </SelectPrimitive.Portal>
-))
-SelectContent.displayName = SelectPrimitive.Content.displayName
+        <MaterialIcons name="keyboard-arrow-down" size={16} color="#6b7280" style={styles.icon} />
+      </TouchableOpacity>
+    );
+  }
+);
+SelectTrigger.displayName = 'SelectTrigger';
 
-const SelectLabel = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Label>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Label>
->(({ className, ...props }, ref) => (
-  <SelectPrimitive.Label
-    ref={ref}
-    className={cn("py-1.5 pl-8 pr-2 text-sm font-semibold", className)}
-    {...props}
-  />
-))
-SelectLabel.displayName = SelectPrimitive.Label.displayName
+interface SelectScrollButtonProps extends ViewProps {
+  direction: 'up' | 'down';
+}
 
-const SelectItem = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Item>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
->(({ className, children, ...props }, ref) => (
-  <SelectPrimitive.Item
-    ref={ref}
-    className={cn(
-      "relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-      className
-    )}
-    {...props}
-  >
-    <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
-      <SelectPrimitive.ItemIndicator>
-        <Check className="h-4 w-4" />
-      </SelectPrimitive.ItemIndicator>
-    </span>
+const SelectScrollUpButton = React.forwardRef<View, SelectScrollButtonProps>(
+  ({ style, direction = 'up', ...props }, ref) => (
+    <View
+      ref={ref}
+      style={[styles.scrollButton, style]}
+      {...props}
+    >
+      <MaterialIcons name="keyboard-arrow-up" size={16} color="#1f2937" />
+    </View>
+  )
+);
+SelectScrollUpButton.displayName = 'SelectScrollUpButton';
 
-    <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
-  </SelectPrimitive.Item>
-))
-SelectItem.displayName = SelectPrimitive.Item.displayName
+const SelectScrollDownButton = React.forwardRef<View, SelectScrollButtonProps>(
+  ({ style, direction = 'down', ...props }, ref) => (
+    <View
+      ref={ref}
+      style={[styles.scrollButton, style]}
+      {...props}
+    >
+      <MaterialIcons name="keyboard-arrow-down" size={16} color="#1f2937" />
+    </View>
+  )
+);
+SelectScrollDownButton.displayName = 'SelectScrollDownButton';
 
-const SelectSeparator = React.forwardRef<
-  React.ElementRef<typeof SelectPrimitive.Separator>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Separator>
->(({ className, ...props }, ref) => (
-  <SelectPrimitive.Separator
-    ref={ref}
-    className={cn("-mx-1 my-1 h-px bg-muted", className)}
-    {...props}
-  />
-))
-SelectSeparator.displayName = SelectPrimitive.Separator.displayName
+interface SelectContentProps extends ViewProps {
+  position?: 'popper' | 'item-aligned';
+}
+
+const SelectContent = React.forwardRef<View, SelectContentProps>(
+  ({ style, children, position = 'popper', ...props }, ref) => {
+    const { isOpen, setIsOpen } = React.useContext(SelectContext);
+    const fadeAnim = React.useRef(new Animated.Value(0)).current;
+
+    React.useEffect(() => {
+      Animated.timing(fadeAnim, {
+        toValue: isOpen ? 1 : 0,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    }, [isOpen]);
+
+    if (!isOpen) return null;
+
+    return (
+      <Animated.View
+        ref={ref}
+        style={[styles.content, position === 'popper' && styles.popper, { opacity: fadeAnim }, style]}
+        {...props}
+      >
+        <SelectScrollUpButton />
+        <ScrollView style={styles.viewport}>
+          <Pressable onPress={() => setIsOpen(false)}>
+            {children}
+          </Pressable>
+        </ScrollView>
+        <SelectScrollDownButton />
+      </Animated.View>
+    );
+  }
+);
+SelectContent.displayName = 'SelectContent';
+
+const SelectLabel = React.forwardRef<Text, TextProps>(
+  ({ style, ...props }, ref) => (
+    <Text
+      ref={ref}
+      style={[styles.label, style]}
+      {...props}
+    />
+  )
+);
+SelectLabel.displayName = 'SelectLabel';
+
+interface SelectItemProps extends TouchableOpacityProps {
+  value: string;
+}
+
+const SelectItem = React.forwardRef<TouchableOpacity, SelectItemProps>(
+  ({ style, children, value, ...props }, ref) => {
+    const { value: selectedValue, onValueChange } = React.useContext(SelectContext);
+    const isSelected = selectedValue === value;
+
+    return (
+      <TouchableOpacity
+        ref={ref}
+        style={[styles.item, style]}
+        activeOpacity={0.7}
+        onPress={() => onValueChange?.(value)}
+        {...props}
+      >
+        <View style={styles.itemIndicator}>
+          {isSelected && <MaterialIcons name="check" size={16} color="#1f2937" />}
+        </View>
+        <Text style={styles.itemText}>{children}</Text>
+      </TouchableOpacity>
+    );
+  }
+);
+SelectItem.displayName = 'SelectItem';
+
+const SelectSeparator = React.forwardRef<View, ViewProps>(
+  ({ style, ...props }, ref) => (
+    <View
+      ref={ref}
+      style={[styles.separator, style]}
+      {...props}
+    />
+  )
+);
+SelectSeparator.displayName = 'SelectSeparator';
+
+const styles = StyleSheet.create({
+  trigger: {
+    flexDirection: 'row',
+    height: 40,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: '#d1d5db', // border-input
+    backgroundColor: '#ffffff', // bg-background
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 6,
+  },
+  icon: {
+    opacity: 0.5,
+  },
+  valueText: {
+    fontSize: 14,
+    color: '#6b7280', // placeholder:text-muted-foreground
+  },
+  scrollButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 4,
+  },
+  content: {
+    zIndex: 50,
+    maxHeight: 384, // max-h-96
+    minWidth: 128, // min-w-[8rem]
+    backgroundColor: '#ffffff', // bg-popover
+    borderWidth: 1,
+    borderColor: '#d1d5db', // border
+    borderRadius: 6,
+    shadowColor: '#000', // shadow-md
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5,
+  },
+  popper: {
+    position: 'absolute',
+    top: 4, // translate-y-1
+  },
+  viewport: {
+    padding: 4,
+  },
+  label: {
+    paddingVertical: 6,
+    paddingLeft: 32,
+    paddingRight: 8,
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1f2937', // text-popover-foreground
+  },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 6,
+    paddingLeft: 32,
+    paddingRight: 8,
+    borderRadius: 4,
+  },
+  itemIndicator: {
+    position: 'absolute',
+    left: 8,
+    width: 14,
+    height: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  itemText: {
+    fontSize: 14,
+    color: '#1f2937', // text-popover-foreground
+  },
+  separator: {
+    marginHorizontal: -4,
+    marginVertical: 4,
+    height: 1,
+    backgroundColor: '#e5e7eb', // bg-muted
+  },
+});
 
 export {
   Select,
@@ -155,4 +285,4 @@ export {
   SelectSeparator,
   SelectScrollUpButton,
   SelectScrollDownButton,
-}
+};

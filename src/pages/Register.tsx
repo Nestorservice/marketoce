@@ -1,11 +1,28 @@
-// Register.js
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ChefHat, Eye, EyeOff, UserPlus } from 'lucide-react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  SafeAreaView,
+  ActivityIndicator,
+} from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Ionicons } from '@expo/vector-icons';
+import Toast from 'react-native-toast-message';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import LanguageSelector from '../components/LanguageSelector';
-import { toast } from 'sonner';
+
+type RootStackParamList = {
+  Home: undefined;
+  Login: undefined;
+  Setup: undefined;
+};
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 const Register: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -13,7 +30,7 @@ const Register: React.FC = () => {
     lastName: '',
     email: '',
     password: '',
-    confirmPassword: ''
+    confirmPassword: '',
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -21,18 +38,16 @@ const Register: React.FC = () => {
 
   const { register } = useAuth();
   const { t } = useLanguage();
-  const navigate = useNavigate();
+  const navigation = useNavigation<NavigationProp>();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
+  const handleSubmit = async () => {
     if (formData.password !== formData.confirmPassword) {
-      toast.error('Les mots de passe ne correspondent pas');
+      Toast.show({ type: 'error', text1: 'Les mots de passe ne correspondent pas' });
       return;
     }
 
     if (formData.password.length < 6) {
-      toast.error('Le mot de passe doit contenir au moins 6 caractères');
+      Toast.show({ type: 'error', text1: 'Le mot de passe doit contenir au moins 6 caractères' });
       return;
     }
 
@@ -40,200 +55,309 @@ const Register: React.FC = () => {
 
     try {
       await register(formData.email, formData.password, formData.firstName, formData.lastName);
-      toast.success('Compte créé avec succès !');
-      navigate('/setup'); // Redirect to login page after successful registration
+      Toast.show({ type: 'success', text1: 'Compte créé avec succès !' });
+      navigation.navigate('Setup');
     } catch (error) {
-      toast.error('Erreur lors de la création du compte');
+      Toast.show({ type: 'error', text1: 'Erreur lors de la création du compte' });
     } finally {
       setLoading(false);
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData(prev => ({
-      ...prev,
-      [e.target.name]: e.target.value
-    }));
+  const handleChange = (name: string, value: string) => {
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-orange-50 flex items-center justify-center px-4 sm:px-6 lg:px-8">
-      <div className="absolute top-6 right-6">
+    <SafeAreaView style={styles.container}>
+      <View style={styles.languageSelector}>
         <LanguageSelector />
-      </div>
+      </View>
 
-      <div className="max-w-md w-full space-y-8">
+      <View style={styles.formContainer}>
         {/* Header */}
-        <div className="text-center">
-          <Link to="/" className="inline-flex items-center space-x-3 mb-8">
-            <div className="w-12 h-12 bg-gradient-to-r from-green-500 to-green-600 rounded-xl flex items-center justify-center shadow-lg">
-              <ChefHat className="w-7 h-7 text-white" />
-            </div>
-            <span className="text-2xl font-bold bg-gradient-to-r from-green-600 to-green-700 bg-clip-text text-transparent">
-              SmartMeal
-            </span>
-          </Link>
+        <TouchableOpacity
+          onPress={() => navigation.navigate('Home')}
+          style={styles.headerContainer}
+        >
+          <View style={styles.logoContainer}>
+            <Ionicons name="restaurant" size={28} color="#FFFFFF" />
+          </View>
+          <Text style={styles.appName}>SmartMeal</Text>
+        </TouchableOpacity>
 
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            {t('auth.registerTitle')}
-          </h1>
-          <p className="text-gray-600">
-            Créez votre compte et commencez à planifier vos repas intelligemment.
-          </p>
-        </div>
+        <Text style={styles.title}>{t('auth.registerTitle')}</Text>
+        <Text style={styles.subtitle}>
+          Créez votre compte et commencez à planifier vos repas intelligemment.
+        </Text>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="mt-8 space-y-6">
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="firstName" className="block text-sm font-medium text-gray-700 mb-2">
-                  {t('auth.firstName')}
-                </label>
-                <input
-                  id="firstName"
-                  name="firstName"
-                  type="text"
-                  required
-                  value={formData.firstName}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors bg-white"
-                  placeholder="John"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="lastName" className="block text-sm font-medium text-gray-700 mb-2">
-                  {t('auth.lastName')}
-                </label>
-                <input
-                  id="lastName"
-                  name="lastName"
-                  type="text"
-                  required
-                  value={formData.lastName}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors bg-white"
-                  placeholder="Doe"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-                {t('auth.email')}
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                required
-                value={formData.email}
-                onChange={handleChange}
-                className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors bg-white"
-                placeholder="votre@email.com"
+        <View style={styles.form}>
+          <View style={styles.row}>
+            <View style={styles.inputContainer}>
+              <Text style={styles.label}>{t('auth.firstName')}</Text>
+              <TextInput
+                style={styles.input}
+                value={formData.firstName}
+                onChangeText={(text) => handleChange('firstName', text)}
+                placeholder="John"
+                accessibilityLabel="Prénom"
               />
-            </div>
+            </View>
+            <View style={styles.inputContainer}>
+              <Text style={styles.label}>{t('auth.lastName')}</Text>
+              <TextInput
+                style={styles.input}
+                value={formData.lastName}
+                onChangeText={(text) => handleChange('lastName', text)}
+                placeholder="Doe"
+                accessibilityLabel="Nom"
+              />
+            </View>
+          </View>
 
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
-                {t('auth.password')}
-              </label>
-              <div className="relative">
-                <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  value={formData.password}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors bg-white"
-                  placeholder="••••••••"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 transition-colors"
-                >
-                  {showPassword ? (
-                    <EyeOff className="w-5 h-5" />
-                  ) : (
-                    <Eye className="w-5 h-5" />
-                  )}
-                </button>
-              </div>
-            </div>
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>{t('auth.email')}</Text>
+            <TextInput
+              style={styles.input}
+              value={formData.email}
+              onChangeText={(text) => handleChange('email', text)}
+              placeholder="votre@email.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              accessibilityLabel="Email"
+            />
+          </View>
 
-            <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-2">
-                {t('auth.confirmPassword')}
-              </label>
-              <div className="relative">
-                <input
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  type={showConfirmPassword ? 'text' : 'password'}
-                  required
-                  value={formData.confirmPassword}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors bg-white"
-                  placeholder="••••••••"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 transition-colors"
-                >
-                  {showConfirmPassword ? (
-                    <EyeOff className="w-5 h-5" />
-                  ) : (
-                    <Eye className="w-5 h-5" />
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>{t('auth.password')}</Text>
+            <View style={styles.passwordContainer}>
+              <TextInput
+                style={[styles.input, styles.passwordInput]}
+                value={formData.password}
+                onChangeText={(text) => handleChange('password', text)}
+                placeholder="••••••••"
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                accessibilityLabel="Mot de passe"
+              />
+              <TouchableOpacity
+                onPress={() => setShowPassword(!showPassword)}
+                style={styles.eyeIcon}
+                accessibilityLabel={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+              >
+                <Ionicons name={showPassword ? 'eye-off' : 'eye'} size={24} color="#6B7280" />
+              </TouchableOpacity>
+            </View>
+          </View>
 
-          <button
-            type="submit"
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>{t('auth.confirmPassword')}</Text>
+            <View style={styles.passwordContainer}>
+              <TextInput
+                style={[styles.input, styles.passwordInput]}
+                value={formData.confirmPassword}
+                onChangeText={(text) => handleChange('confirmPassword', text)}
+                placeholder="••••••••"
+                secureTextEntry={!showConfirmPassword}
+                autoCapitalize="none"
+                accessibilityLabel="Confirmer le mot de passe"
+              />
+              <TouchableOpacity
+                onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                style={styles.eyeIcon}
+                accessibilityLabel={showConfirmPassword ? 'Masquer la confirmation' : 'Afficher la confirmation'}
+              >
+                <Ionicons name={showConfirmPassword ? 'eye-off' : 'eye'} size={24} color="#6B7280" />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            onPress={handleSubmit}
             disabled={loading}
-            className="w-full flex items-center justify-center space-x-3 px-6 py-3 bg-gradient-to-r from-green-500 to-green-600 text-white font-semibold rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+            style={[styles.submitButton, loading && styles.submitButtonDisabled]}
+            accessibilityLabel="S'inscrire"
           >
             {loading ? (
               <>
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <span>{t('common.loading')}</span>
+                <ActivityIndicator size="small" color="#FFFFFF" />
+                <Text style={styles.submitButtonText}>{t('common.loading')}</Text>
               </>
             ) : (
               <>
-                <UserPlus className="w-5 h-5" />
-                <span>{t('auth.register')}</span>
+                <Ionicons name="person-add" size={20} color="#FFFFFF" />
+                <Text style={styles.submitButtonText}>{t('auth.register')}</Text>
               </>
             )}
-          </button>
+          </TouchableOpacity>
 
-          <div className="text-center">
-            <span className="text-gray-600">{t('auth.hasAccount')} </span>
-            <Link
-              to="/login"
-              className="text-green-600 hover:text-green-700 font-semibold transition-colors"
-            >
-              {t('auth.login')}
-            </Link>
-          </div>
-        </form>
+          <View style={styles.linksContainer}>
+            <Text style={styles.linkText}>{t('auth.hasAccount')} </Text>
+            <TouchableOpacity onPress={() => navigation.navigate('Login')}>
+              <Text style={styles.link}>{t('auth.login')}</Text>
+            </TouchableOpacity>
+          </View>
 
-        <div className="text-center">
-          <Link
-            to="/"
-            className="text-gray-500 hover:text-gray-700 transition-colors"
-          >
-            ← Retour à l'accueil
-          </Link>
-        </div>
-      </div>
-    </div>
+          <TouchableOpacity onPress={() => navigation.navigate('Home')}>
+            <Text style={styles.backLink}>← Retour à l'accueil</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </SafeAreaView>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F3FAF3',
+  },
+  languageSelector: {
+    position: 'absolute',
+    top: Platform.OS === 'ios' ? 50 : 20,
+    right: 20,
+  },
+  formContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  headerContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 32,
+    justifyContent: 'center',
+  },
+  logoContainer: {
+    width: 48,
+    height: 48,
+    backgroundColor: '#22C55E',
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.2,
+        shadowRadius: 4,
+      },
+      android: {
+        elevation: 4,
+      },
+    }),
+  },
+  appName: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#15803D',
+    marginLeft: 12,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#111827',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: '#6B7280',
+    textAlign: 'center',
+    marginBottom: 24,
+  },
+  form: {
+    width: '100%',
+  },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  inputContainer: {
+    flex: 1,
+    marginHorizontal: 4,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#374151',
+    marginBottom: 8,
+  },
+  input: {
+    width: '100%',
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    borderRadius: 12,
+    fontSize: 16,
+    backgroundColor: '#FFFFFF',
+  },
+  passwordContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  passwordInput: {
+    flex: 1,
+    paddingRight: 40,
+  },
+  eyeIcon: {
+    position: 'absolute',
+    right: 12,
+    top: '50%',
+    transform: [{ translateY: -12 }],
+  },
+  submitButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#22C55E',
+    paddingVertical: 12,
+    borderRadius: 12,
+    marginTop: 16,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.2,
+        shadowRadius: 4,
+      },
+      android: {
+        elevation: 4,
+      },
+    }),
+  },
+  submitButtonDisabled: {
+    opacity: 0.5,
+  },
+  submitButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFFFFF',
+    marginLeft: 8,
+  },
+  linksContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: 16,
+  },
+  linkText: {
+    fontSize: 14,
+    color: '#6B7280',
+  },
+  link: {
+    fontSize: 14,
+    color: '#22C55E',
+    fontWeight: '600',
+    marginLeft: 4,
+  },
+  backLink: {
+    fontSize: 14,
+    color: '#6B7280',
+    textAlign: 'center',
+    marginTop: 16,
+  },
+});
 
 export default Register;

@@ -1,43 +1,171 @@
-import { GripVertical } from "lucide-react"
-import * as ResizablePrimitive from "react-resizable-panels"
+import * as React from 'react';
+import { View, PanResponder, StyleSheet, ViewProps } from 'react-native';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons'; // Using MaterialIcons instead of lucide-react
 
-import { cn } from "@/lib/utils"
+const cn = (...args: any[]) => Object.assign({}, ...args);
 
-const ResizablePanelGroup = ({
-  className,
-  ...props
-}: React.ComponentProps<typeof ResizablePrimitive.PanelGroup>) => (
-  <ResizablePrimitive.PanelGroup
-    className={cn(
-      "flex h-full w-full data-[panel-group-direction=vertical]:flex-col",
-      className
-    )}
-    {...props}
-  />
-)
+// Context to manage panel sizes and direction
+interface ResizableContextType {
+  direction: 'horizontal' | 'vertical';
+  setPanelSize: (id: string, size: number) => void;
+}
 
-const ResizablePanel = ResizablePrimitive.Panel
+const ResizableContext = React.createContext<ResizableContextType>({
+  direction: 'horizontal',
+  setPanelSize: () => {},
+});
 
-const ResizableHandle = ({
-  withHandle,
-  className,
-  ...props
-}: React.ComponentProps<typeof ResizablePrimitive.PanelResizeHandle> & {
-  withHandle?: boolean
-}) => (
-  <ResizablePrimitive.PanelResizeHandle
-    className={cn(
-      "relative flex w-px items-center justify-center bg-border after:absolute after:inset-y-0 after:left-1/2 after:w-1 after:-translate-x-1/2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-1 data-[panel-group-direction=vertical]:h-px data-[panel-group-direction=vertical]:w-full data-[panel-group-direction=vertical]:after:left-0 data-[panel-group-direction=vertical]:after:h-1 data-[panel-group-direction=vertical]:after:w-full data-[panel-group-direction=vertical]:after:-translate-y-1/2 data-[panel-group-direction=vertical]:after:translate-x-0 [&[data-panel-group-direction=vertical]>div]:rotate-90",
-      className
-    )}
-    {...props}
-  >
-    {withHandle && (
-      <div className="z-10 flex h-4 w-3 items-center justify-center rounded-sm border bg-border">
-        <GripVertical className="h-2.5 w-2.5" />
-      </div>
-    )}
-  </ResizablePrimitive.PanelResizeHandle>
-)
+interface ResizablePanelGroupProps extends ViewProps {
+  direction?: 'horizontal' | 'vertical';
+}
 
-export { ResizablePanelGroup, ResizablePanel, ResizableHandle }
+const ResizablePanelGroup = ({ direction = 'horizontal', style, children, ...props }: ResizablePanelGroupProps) => {
+  const [panelSizes, setPanelSizes] = React.useState<{ [key: string]: number }>({});
+
+  const setPanelSize = (id: string, size: number) => {
+    setPanelSizes((prev) => ({ ...prev, [id]: size }));
+  };
+
+  return (
+    <ResizableContext.Provider value={{ direction, setPanelSize }}>
+      <View
+        style={[styles.group, direction === 'vertical' && styles.groupVertical, style]}
+        {...props}
+      >
+        {children}
+      </View>
+    </ResizableContext.Provider>
+  );
+};
+
+interface ResizablePanelProps extends ViewProps {
+  id: string;
+  defaultSize?: number;
+  minSize?: number;
+}
+
+const ResizablePanel = React.forwardRef<View, ResizablePanelProps>(
+  ({ id, defaultSize = 100, minSize = 50, style, children, ...props }, ref) => {
+    const { direction } = React.useContext(ResizableContext);
+    const [size, setSize] = React.useState(defaultSize);
+
+    React.useEffect(() => {
+      setSize(defaultSize);
+    }, [defaultSize]);
+
+    return (
+      <View
+        ref={ref}
+        style={[
+          styles.panel,
+          direction === 'vertical'
+            ? { height: size, minHeight: minSize }
+            : { width: size, minWidth: minSize },
+          style,
+        ]}
+        {...props}
+      >
+        {children}
+      </View>
+    );
+  }
+);
+ResizablePanel.displayName = 'ResizablePanel';
+
+interface ResizableHandleProps extends ViewProps {
+  withHandle?: boolean;
+  panelId?: string;
+}
+
+const ResizableHandle = React.forwardRef<View, ResizableHandleProps>(
+  ({ withHandle, panelId, style, ...props }, ref) => {
+    const { direction, setPanelSize } = React.useContext(ResizableContext);
+    const [isDragging, setIsDragging] = React.useState(false);
+
+    const panResponder = React.useRef(
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onPanResponderMove: (evt, gestureState) => {
+          if (panelId) {
+            const newSize = direction === 'vertical' ? gestureState.dy : gestureState.dx;
+            setPanelSize(panelId, newSize);
+          }
+        },
+        onPanResponderRelease: () => {
+          setIsDragging(false);
+        },
+        onPanResponderGrant: () => {
+          setIsDragging(true);
+        },
+      })
+    ).current;
+
+    return (
+      <View
+        ref={ref}
+        style={[
+          styles.handle,
+          direction === 'vertical' ? styles.handleVertical : styles.handleHorizontal,
+          isDragging && styles.handleActive,
+          style,
+        ]}
+        {...panResponder.panHandlers}
+        {...props}
+      >
+        {withHandle && (
+          <View style={styles.handleIconContainer}>
+            <MaterialIcons name="drag-indicator" size={10} color="#1f2937" style={direction === 'vertical' ? styles.iconVertical : {}} />
+          </View>
+        )}
+      </View>
+    );
+  }
+);
+ResizableHandle.displayName = 'ResizableHandle';
+
+const styles = StyleSheet.create({
+  group: {
+    flexDirection: 'row',
+    width: '100%',
+    height: '100%',
+  },
+  groupVertical: {
+    flexDirection: 'column',
+  },
+  panel: {
+    flex: 1,
+  },
+  handle: {
+    backgroundColor: '#d1d5db', // bg-border
+    justifyContent: 'center',
+    alignItems: 'center',
+    position: 'relative',
+  },
+  handleHorizontal: {
+    width: 1,
+    height: '100%',
+  },
+  handleVertical: {
+    height: 1,
+    width: '100%',
+  },
+  handleActive: {
+    backgroundColor: '#3b82f6', // ring-ring
+  },
+  handleIconContainer: {
+    width: 12,
+    height: 16,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: '#d1d5db', // bg-border
+    backgroundColor: '#d1d5db',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 10,
+  },
+  iconVertical: {
+    transform: [{ rotate: '90deg' }],
+  },
+});
+
+export { ResizablePanelGroup, ResizablePanel, ResizableHandle };

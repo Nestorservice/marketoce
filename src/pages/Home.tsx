@@ -1,222 +1,477 @@
-
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { ChefHat, Calendar, Bot, ShoppingCart, MapPin, ArrowRight, Utensils, Heart, Users } from 'lucide-react';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import {
+  ChefHat,
+  Calendar,
+  Bot,
+  ShoppingCart,
+  MapPin,
+  ArrowRight,
+  Utensils,
+  Heart,
+  Users,
+} from 'lucide-react-native';
 import { useLanguage } from '../contexts/LanguageContext';
 import LanguageSelector from '../components/LanguageSelector';
 
-const Home: React.FC = () => {
+const Home = () => {
   const { t } = useLanguage();
+  const navigation = useNavigation();
 
   const features = [
     {
       icon: Calendar,
       title: t('home.features.planning'),
-      description: 'Planifiez vos repas pour la semaine avec des suggestions intelligentes'
+      description: t('home.features.planningDesc'),
     },
     {
       icon: Bot,
       title: t('home.features.ai'),
-      description: 'Assistant IA nutritionniste pour des conseils personnalisés'
+      description: t('home.features.aiDesc'),
     },
     {
       icon: ShoppingCart,
       title: t('home.features.shopping'),
-      description: 'Génération automatique de listes de courses optimisées'
+      description: t('home.features.shoppingDesc'),
     },
     {
       icon: MapPin,
       title: t('home.features.markets'),
-      description: 'Trouvez les marchés les plus proches de votre position'
-    }
+      description: t('home.features.marketsDesc'),
+    },
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-orange-50">
+    <ScrollView style={styles.container}>
       {/* Header */}
-      <header className="relative z-10">
-        <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-gradient-to-r from-green-500 to-green-600 rounded-xl flex items-center justify-center shadow-lg">
-                <ChefHat className="w-6 h-6 text-white" />
-              </div>
-              <span className="text-2xl font-bold bg-gradient-to-r from-green-600 to-green-700 bg-clip-text text-transparent">
-                {t('home.title')}
-              </span>
-            </div>
-            
-            <div className="flex items-center space-x-4">
-              <LanguageSelector />
-              <Link
-                to="/login"
-                className="hidden sm:inline-flex items-center px-4 py-2 text-green-700 hover:text-green-800 font-medium transition-colors"
-              >
-                {t('auth.login')}
-              </Link>
-              <Link
-                to="/register"
-                className="inline-flex items-center px-6 py-2.5 bg-gradient-to-r from-green-500 to-green-600 text-white font-semibold rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
-              >
-                {t('auth.register')}
-              </Link>
-            </div>
-          </div>
-        </nav>
-      </header>
+      <View style={styles.header}>
+        <View style={styles.nav}>
+          <View style={styles.logoContainer}>
+            <View style={styles.logoIcon}>
+              <ChefHat size={24} color="#ffffff" />
+            </View>
+            <Text style={styles.logoText}>{t('home.title')}</Text>
+          </View>
+          <View style={styles.navActions}>
+            <LanguageSelector />
+            <TouchableOpacity
+              onPress={() => navigation.navigate('Login')}
+              style={styles.navLink}
+            >
+              <Text style={styles.navLinkText}>{t('auth.login')}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => navigation.navigate('Register')}
+              style={styles.navButton}
+            >
+              <Text style={styles.navButtonText}>{t('auth.register')}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
 
       {/* Hero Section */}
-      <section className="relative py-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center animate-fade-in">
-            <h1 className="text-5xl md:text-7xl font-bold text-gray-900 leading-tight mb-6">
-              <span className="bg-gradient-to-r from-green-600 to-orange-500 bg-clip-text text-transparent">
-                {t('home.title')}
-              </span>
-            </h1>
-            
-            <p className="text-xl md:text-2xl text-gray-600 mb-8 max-w-3xl mx-auto leading-relaxed">
-              {t('home.subtitle')}
-            </p>
-            
-            <p className="text-lg text-gray-500 mb-12 max-w-2xl mx-auto">
-              {t('home.description')}
-            </p>
-            
-            <div className="flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-6">
-              <Link
-                to="/register"
-                className="inline-flex items-center space-x-3 px-8 py-4 bg-gradient-to-r from-green-500 to-green-600 text-white font-semibold rounded-2xl hover:from-green-600 hover:to-green-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 group"
-              >
-                <span className="text-lg">{t('home.cta')}</span>
-                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-              </Link>
-              
-              <Link
-                to="/login"
-                className="inline-flex items-center space-x-2 px-6 py-3 text-gray-700 hover:text-gray-900 font-medium transition-colors"
-              >
-                <span>{t('auth.login')}</span>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
+      <View style={styles.hero}>
+        <View style={styles.heroContent}>
+          <Text style={styles.heroTitle}>{t('home.title')}</Text>
+          <Text style={styles.heroSubtitle}>{t('home.subtitle')}</Text>
+          <Text style={styles.heroDescription}>{t('home.description')}</Text>
+          <View style={styles.heroButtons}>
+            <TouchableOpacity
+              onPress={() => navigation.navigate('Register')}
+              style={styles.heroCtaButton}
+            >
+              <Text style={styles.heroCtaText}>{t('home.cta')}</Text>
+              <ArrowRight size={20} color="#ffffff" />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => navigation.navigate('Login')}
+              style={styles.heroLoginButton}
+            >
+              <Text style={styles.heroLoginText}>{t('auth.login')}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
 
       {/* Features Section */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-white/50">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">
-              Tout ce dont vous avez besoin
-            </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              Une solution complète pour simplifier votre quotidien culinaire
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+      <View style={styles.features}>
+        <View style={styles.featuresContent}>
+          <Text style={styles.featuresTitle}>{t('home.features.title')}</Text>
+          <Text style={styles.featuresSubtitle}>{t('home.features.subtitle')}</Text>
+          <View style={styles.featuresGrid}>
             {features.map((feature, index) => {
               const Icon = feature.icon;
               return (
-                <div
-                  key={index}
-                  className="group p-8 bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-2 animate-slide-up border border-gray-100"
-                  style={{ animationDelay: `${index * 0.1}s` }}
-                >
-                  <div className="w-14 h-14 bg-gradient-to-r from-green-500 to-green-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
-                    <Icon className="w-7 h-7 text-white" />
-                  </div>
-                  
-                  <h3 className="text-xl font-semibold text-gray-900 mb-3">
-                    {feature.title}
-                  </h3>
-                  
-                  <p className="text-gray-600 leading-relaxed">
-                    {feature.description}
-                  </p>
-                </div>
+                <View key={index} style={styles.featureCard}>
+                  <View style={styles.featureIcon}>
+                    <Icon size={28} color="#ffffff" />
+                  </View>
+                  <Text style={styles.featureTitle}>{feature.title}</Text>
+                  <Text style={styles.featureDescription}>{feature.description}</Text>
+                </View>
               );
             })}
-          </div>
-        </div>
-      </section>
+          </View>
+        </View>
+      </View>
 
       {/* Stats Section */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-r from-green-500 to-green-600">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center text-white">
-            <div className="animate-fade-in">
-              <div className="flex items-center justify-center mb-4">
-                <Utensils className="w-12 h-12" />
-              </div>
-              <div className="text-4xl font-bold mb-2">1000+</div>
-              <div className="text-lg opacity-90">Recettes disponibles</div>
-            </div>
-            
-            <div className="animate-fade-in" style={{ animationDelay: '0.2s' }}>
-              <div className="flex items-center justify-center mb-4">
-                <Users className="w-12 h-12" />
-              </div>
-              <div className="text-4xl font-bold mb-2">5000+</div>
-              <div className="text-lg opacity-90">Utilisateurs actifs</div>
-            </div>
-            
-            <div className="animate-fade-in" style={{ animationDelay: '0.4s' }}>
-              <div className="flex items-center justify-center mb-4">
-                <Heart className="w-12 h-12" />
-              </div>
-              <div className="text-4xl font-bold mb-2">98%</div>
-              <div className="text-lg opacity-90">Satisfaction client</div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <View style={styles.stats}>
+        <View style={styles.statsGrid}>
+          <View style={styles.statItem}>
+            <Utensils size={48} color="#ffffff" />
+            <Text style={styles.statValue}>1000+</Text>
+            <Text style={styles.statLabel}>{t('home.stats.recipes')}</Text>
+          </View>
+          <View style={styles.statItem}>
+            <Users size={48} color="#ffffff" />
+            <Text style={styles.statValue}>5000+</Text>
+            <Text style={styles.statLabel}>{t('home.stats.users')}</Text>
+          </View>
+          <View style={styles.statItem}>
+            <Heart size={48} color="#ffffff" />
+            <Text style={styles.statValue}>98%</Text>
+            <Text style={styles.statLabel}>{t('home.stats.satisfaction')}</Text>
+          </View>
+        </View>
+      </View>
 
       {/* CTA Section */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-4xl font-bold text-gray-900 mb-6">
-            Prêt à transformer votre façon de cuisiner ?
-          </h2>
-          
-          <p className="text-xl text-gray-600 mb-10">
-            Rejoignez des milliers d'utilisateurs qui planifient déjà leurs repas intelligemment
-          </p>
-          
-          <Link
-            to="/register"
-            className="inline-flex items-center space-x-3 px-10 py-5 bg-gradient-to-r from-orange-500 to-orange-600 text-white font-semibold rounded-2xl hover:from-orange-600 hover:to-orange-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 group text-lg"
-          >
-            <span>Commencer gratuitement</span>
-            <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
-          </Link>
-        </div>
-      </section>
+      <View style={styles.cta}>
+        <Text style={styles.ctaTitle}>{t('home.cta.title')}</Text>
+        <Text style={styles.ctaSubtitle}>{t('home.cta.subtitle')}</Text>
+        <TouchableOpacity
+          onPress={() => navigation.navigate('Register')}
+          style={styles.ctaButton}
+        >
+          <Text style={styles.ctaButtonText}>{t('home.cta.startFree')}</Text>
+          <ArrowRight size={24} color="#ffffff" />
+        </TouchableOpacity>
+      </View>
 
       {/* Footer */}
-      <footer className="py-12 px-4 sm:px-6 lg:px-8 bg-gray-900 text-white">
-        <div className="max-w-7xl mx-auto text-center">
-          <div className="flex items-center justify-center space-x-3 mb-6">
-            <div className="w-8 h-8 bg-gradient-to-r from-green-500 to-green-600 rounded-lg flex items-center justify-center">
-              <ChefHat className="w-5 h-5 text-white" />
-            </div>
-            <span className="text-xl font-bold">{t('home.title')}</span>
-          </div>
-          
-          <p className="text-gray-400 mb-6">
-            Simplifiez votre quotidien culinaire avec l'intelligence artificielle
-          </p>
-          
-          <div className="border-t border-gray-800 pt-6">
-            <p className="text-gray-500 text-sm">
-              © 2024 SmartMeal Planner. Tous droits réservés.
-            </p>
-          </div>
-        </div>
-      </footer>
-    </div>
+      <View style={styles.footer}>
+        <View style={styles.footerContent}>
+          <View style={styles.footerLogo}>
+            <View style={styles.footerLogoIcon}>
+              <ChefHat size={20} color="#ffffff" />
+            </View>
+            <Text style={styles.footerLogoText}>{t('home.title')}</Text>
+          </View>
+          <Text style={styles.footerDescription}>{t('home.footer.description')}</Text>
+          <View style={styles.footerDivider} />
+          <Text style={styles.footerCopyright}>{t('home.footer.copyright')}</Text>
+        </View>
+      </View>
+    </ScrollView>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#ffffff',
+  },
+  header: {
+    paddingHorizontal: 16,
+    paddingVertical: 24,
+    backgroundColor: '#ffffff',
+  },
+  nav: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  logoContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  logoIcon: {
+    width: 40,
+    height: 40,
+    backgroundColor: '#16a34a',
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  logoText: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#15803d',
+  },
+  navActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  navLink: {
+    display: 'none', // Hidden on small screens
+  },
+  navLinkText: {
+    fontSize: 16,
+    color: '#15803d',
+    fontWeight: '500',
+  },
+  navButton: {
+    backgroundColor: '#16a34a',
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  navButtonText: {
+    fontSize: 16,
+    color: '#ffffff',
+    fontWeight: '600',
+  },
+  hero: {
+    paddingHorizontal: 16,
+    paddingVertical: 80,
+  },
+  heroContent: {
+    alignItems: 'center',
+    maxWidth: 896,
+    marginHorizontal: 'auto',
+  },
+  heroTitle: {
+    fontSize: 48,
+    fontWeight: 'bold',
+    color: '#111827',
+    textAlign: 'center',
+    marginBottom: 24,
+  },
+  heroSubtitle: {
+    fontSize: 24,
+    color: '#6b7280',
+    textAlign: 'center',
+    marginBottom: 32,
+    maxWidth: 672,
+  },
+  heroDescription: {
+    fontSize: 18,
+    color: '#6b7280',
+    textAlign: 'center',
+    marginBottom: 48,
+    maxWidth: 512,
+  },
+  heroButtons: {
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 16,
+  },
+  heroCtaButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#16a34a',
+    paddingHorizontal: 32,
+    paddingVertical: 16,
+    borderRadius: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 4,
+    gap: 12,
+  },
+  heroCtaText: {
+    fontSize: 18,
+    color: '#ffffff',
+    fontWeight: '600',
+  },
+  heroLoginButton: {
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+  },
+  heroLoginText: {
+    fontSize: 16,
+    color: '#374151',
+    fontWeight: '500',
+  },
+  features: {
+    paddingHorizontal: 16,
+    paddingVertical: 80,
+    backgroundColor: 'rgba(255, 255, 255, 0.5)',
+  },
+  featuresContent: {
+    maxWidth: 896,
+    marginHorizontal: 'auto',
+  },
+  featuresTitle: {
+    fontSize: 36,
+    fontWeight: 'bold',
+    color: '#111827',
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  featuresSubtitle: {
+    fontSize: 20,
+    color: '#6b7280',
+    textAlign: 'center',
+    marginBottom: 64,
+    maxWidth: 512,
+    marginHorizontal: 'auto',
+  },
+  featuresGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 32,
+  },
+  featureCard: {
+    flex: 1,
+    minWidth: '45%',
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    padding: 32,
+    borderWidth: 1,
+    borderColor: '#f3f4f6',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  featureIcon: {
+    width: 56,
+    height: 56,
+    backgroundColor: '#16a34a',
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  featureTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#111827',
+    marginBottom: 12,
+  },
+  featureDescription: {
+    fontSize: 16,
+    color: '#6b7280',
+  },
+  stats: {
+    paddingHorizontal: 16,
+    paddingVertical: 80,
+    backgroundColor: '#16a34a',
+  },
+  statsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 32,
+    maxWidth: 896,
+    marginHorizontal: 'auto',
+  },
+  statItem: {
+    flex: 1,
+    minWidth: '30%',
+    alignItems: 'center',
+  },
+  statValue: {
+    fontSize: 36,
+    fontWeight: 'bold',
+    color: '#ffffff',
+    marginVertical: 16,
+  },
+  statLabel: {
+    fontSize: 18,
+    color: '#f3f4f6',
+    opacity: 0.9,
+  },
+  cta: {
+    paddingHorizontal: 16,
+    paddingVertical: 80,
+    alignItems: 'center',
+  },
+  ctaTitle: {
+    fontSize: 36,
+    fontWeight: 'bold',
+    color: '#111827',
+    textAlign: 'center',
+    marginBottom: 24,
+  },
+  ctaSubtitle: {
+    fontSize: 20,
+    color: '#6b7280',
+    textAlign: 'center',
+    marginBottom: 40,
+    maxWidth: 512,
+  },
+  ctaButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f97316',
+    paddingHorizontal: 40,
+    paddingVertical: 20,
+    borderRadius: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 4,
+    gap: 12,
+  },
+  ctaButtonText: {
+    fontSize: 18,
+    color: '#ffffff',
+    fontWeight: '600',
+  },
+  footer: {
+    paddingHorizontal: 16,
+    paddingVertical: 48,
+    backgroundColor: '#111827',
+  },
+  footerContent: {
+    alignItems: 'center',
+    maxWidth: 896,
+    marginHorizontal: 'auto',
+  },
+  footerLogo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 24,
+  },
+  footerLogoIcon: {
+    width: 32,
+    height: 32,
+    backgroundColor: '#16a34a',
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  footerLogoText: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#ffffff',
+  },
+  footerDescription: {
+    fontSize: 16,
+    color: '#9ca3af',
+    textAlign: 'center',
+    marginBottom: 24,
+  },
+  footerDivider: {
+    width: '100%',
+    height: 1,
+    backgroundColor: '#374151',
+    marginVertical: 24,
+  },
+  footerCopyright: {
+    fontSize: 14,
+    color: '#6b7280',
+  },
+});
 
 export default Home;

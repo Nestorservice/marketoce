@@ -14,15 +14,11 @@ import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import LanguageSelector from './LanguageSelector';
 
-interface LayoutProps {
-  children: React.ReactNode;
-}
-
-const Layout: React.FC<LayoutProps> = ({ children }) => {
+const Layout = ({ children }) => {
   const { user, logout } = useAuth();
   const { t } = useLanguage();
   const navigation = useNavigation();
-  const drawer = React.useRef<DrawerLayoutAndroid>(null);
+  const drawer = React.useRef(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const handleLogout = () => {

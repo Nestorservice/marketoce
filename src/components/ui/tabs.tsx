@@ -1,53 +1,148 @@
-import * as React from "react"
-import * as TabsPrimitive from "@radix-ui/react-tabs"
+import React, { useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 
-import { cn } from "@/lib/utils"
+// Simuler la fonction `cn` pour fusionner les styles
+const cn = (...styles) => {
+  return styles.reduce((acc, style) => {
+    if (typeof style === 'object' && style !== null) {
+      return { ...acc, ...style };
+    }
+    return acc;
+  }, {});
+};
 
-const Tabs = TabsPrimitive.Root
+// Composant Tabs (équivalent à TabsPrimitive.Root)
+const Tabs = ({ defaultValue, onValueChange, children, ...props }) => {
+  const [activeTab, setActiveTab] = useState(defaultValue || '');
 
-const TabsList = React.forwardRef<
-  React.ElementRef<typeof TabsPrimitive.List>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
->(({ className, ...props }, ref) => (
-  <TabsPrimitive.List
-    ref={ref}
-    className={cn(
-      "inline-flex h-10 items-center justify-center rounded-md bg-muted p-1 text-muted-foreground",
-      className
-    )}
-    {...props}
-  />
-))
-TabsList.displayName = TabsPrimitive.List.displayName
+  const handleTabChange = (value) => {
+    setActiveTab(value);
+    if (onValueChange) {
+      onValueChange(value);
+    }
+  };
 
-const TabsTrigger = React.forwardRef<
-  React.ElementRef<typeof TabsPrimitive.Trigger>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>
->(({ className, ...props }, ref) => (
-  <TabsPrimitive.Trigger
-    ref={ref}
-    className={cn(
-      "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm",
-      className
-    )}
-    {...props}
-  />
-))
-TabsTrigger.displayName = TabsPrimitive.Trigger.displayName
+  return (
+    <View {...props}>
+      {React.Children.map(children, (child) =>
+        React.cloneElement(child, { activeTab, onValueChange: handleTabChange })
+      )}
+    </View>
+  );
+};
 
-const TabsContent = React.forwardRef<
-  React.ElementRef<typeof TabsPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
->(({ className, ...props }, ref) => (
-  <TabsPrimitive.Content
-    ref={ref}
-    className={cn(
-      "mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-      className
-    )}
-    {...props}
-  />
-))
-TabsContent.displayName = TabsPrimitive.Content.displayName
+// Composant TabsList (équivalent à TabsPrimitive.List)
+const TabsList = React.forwardRef(({ className, activeTab, onValueChange, children, ...props }, ref) => {
+  return (
+    <View
+      ref={ref}
+      style={cn(
+        styles.tabsList,
+        className
+      )}
+      {...props}
+    >
+      {React.Children.map(children, (child) =>
+        React.cloneElement(child, { activeTab, onValueChange })
+      )}
+    </View>
+  );
+});
+TabsList.displayName = 'TabsList';
 
-export { Tabs, TabsList, TabsTrigger, TabsContent }
+// Composant TabsTrigger (équivalent à TabsPrimitive.Trigger)
+const TabsTrigger = React.forwardRef(({ className, value, activeTab, onValueChange, children, disabled, ...props }, ref) => {
+  const isActive = activeTab === value;
+
+  return (
+    <TouchableOpacity
+      ref={ref}
+      style={cn(
+        styles.tabsTrigger,
+        isActive ? styles.tabsTriggerActive : {},
+        disabled ? styles.tabsTriggerDisabled : {},
+        className
+      )}
+      onPress={() => !disabled && onValueChange(value)}
+      disabled={disabled}
+      {...props}
+    >
+      <Text
+        style={cn(
+          styles.tabsTriggerText,
+          isActive ? styles.tabsTriggerTextActive : {},
+          disabled ? styles.tabsTriggerTextDisabled : {}
+        )}
+      >
+        {children}
+      </Text>
+    </TouchableOpacity>
+  );
+});
+TabsTrigger.displayName = 'TabsTrigger';
+
+// Composant TabsContent (équivalent à TabsPrimitive.Content)
+const TabsContent = React.forwardRef(({ className, value, activeTab, children, ...props }, ref) => {
+  if (activeTab !== value) return null;
+
+  return (
+    <View
+      ref={ref}
+      style={cn(
+        styles.tabsContent,
+        className
+      )}
+      {...props}
+    >
+      {children}
+    </View>
+  );
+});
+TabsContent.displayName = 'TabsContent';
+
+// Styles adaptés pour React Native
+const styles = StyleSheet.create({
+  tabsList: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#e5e7eb', // Approximation de bg-muted
+    padding: 4,
+    borderRadius: 8,
+  },
+  tabsTrigger: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginHorizontal: 2,
+  },
+  tabsTriggerActive: {
+    backgroundColor: '#ffffff', // Approximation de bg-background
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+    elevation: 2, // Pour Android
+  },
+  tabsTriggerDisabled: {
+    opacity: 0.5,
+  },
+  tabsTriggerText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#6b7280', // Approximation de text-muted-foreground
+  },
+  tabsTriggerTextActive: {
+    color: '#111827', // Approximation de text-foreground
+  },
+  tabsTriggerTextDisabled: {
+    color: '#9ca3af', // Approximation pour disabled
+  },
+  tabsContent: {
+    marginTop: 8,
+  },
+});
+
+export { Tabs, TabsList, TabsTrigger, TabsContent };

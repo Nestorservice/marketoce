@@ -1,437 +1,667 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Link } from 'react-router-dom';
-import { 
-  Calendar, 
-  ChefHat, 
-  ShoppingCart, 
-  Bot, 
-  Plus, 
-  TrendingUp,
+import { useNavigation } from '@react-navigation/native';
+import {
+  Calendar,
+  ChefHat,
+  ShoppingCart,
+  Bot,
+  Plus,
   Clock,
   Users,
-  Package, // Pour les articles totaux dans les listes de courses
-  DollarSign, // Pour le budget estimé
-  CheckCircle2 // Pour les articles terminés
-} from 'lucide-react';
+  Package,
+  DollarSign,
+  CheckCircle2,
+} from 'lucide-react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import Layout from '../components/Layout';
-import { Card, CardContent } from '../components/ui/card'; // Importé Card et CardContent
-import { Badge } from '../components/ui/badge'; // Importé Badge
-
-// Importe les fonctions Firebase depuis votre fichier de service
+import { Card, CardContent } from '../components/ui/card';
+import { Badge } from '../components/ui/badge';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { db, collection, onSnapshot } from '../services/firebase';
 
-// Interfaces pour les données que nous allons récupérer
-interface Dish {
-  id: string;
-  name: string;
-  category: 'petit_dejeuner' | 'dejeuner' | 'diner';
-  // Incluez d'autres champs de Dish si nécessaire, mais seulement ceux utilisés pour la logique
-}
-
-interface MealPlan {
-  date: string;
-  petit_dejeuner?: Dish;
-  dejeuner?: Dish;
-  diner?: Dish;
-}
-
-interface ShoppingItem {
-  id: string;
-  name: string;
-  quantity: number;
-  unit: string;
-  category: string;
-  estimatedPrice: number;
-  purchased: boolean;
-}
-
-interface ShoppingList {
-  id: string;
-  name: string;
-  startDate: string;
-  endDate: string;
-  householdSize: number;
-  estimatedBudget: number;
-  items: ShoppingItem[];
-}
-
-const Dashboard: React.FC = () => {
+const Dashboard = () => {
   const { user } = useAuth();
   const { t } = useLanguage();
+  const navigation = useNavigation();
 
-  // États pour les données dynamiques
-  const [totalDishes, setTotalDishes] = useState<number>(0);
-  const [plannedMealsCount, setPlannedMealsCount] = useState<number>(0);
-  const [totalHouseholdSize, setTotalHouseholdSize] = useState<number>(0);
-  const [totalShoppingItems, setTotalShoppingItems] = useState<number>(0);
-  const [totalPurchasedItems, setTotalPurchasedItems] = useState<number>(0);
-  const [totalEstimatedBudget, setTotalEstimatedBudget] = useState<number>(0);
-  const [currentWeekMenu, setCurrentWeekMenu] = useState<{ day: string; meal: string; type: 'lunch' | 'dinner' }[]>([]);
+  const [totalDishes, setTotalDishes] = useState(0);
+  const [plannedMealsCount, setPlannedMealsCount] = useState(0);
+  const [totalHouseholdSize, setTotalHouseholdSize] = useState(0);
+  const [totalShoppingItems, setTotalShoppingItems] = useState(0);
+  const [totalPurchasedItems, setTotalPurchasedItems] = useState(0);
+  const [totalEstimatedBudget, setTotalEstimatedBudget] = useState(0);
+  const [currentWeekMenu, setCurrentWeekMenu] = useState([]);
 
-  // Récupérer la date du lundi de la semaine en cours
   const getMondayOfCurrentWeek = useCallback(() => {
     const today = new Date();
-    const dayOfWeek = today.getDay(); // Dimanche = 0, Lundi = 1, ...
-    const diff = today.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1); // Ajuste pour que le lundi soit le premier jour
+    const dayOfWeek = today.getDay();
+    const diff = today.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1);
     const monday = new Date(today.setDate(diff));
-    monday.setHours(0, 0, 0, 0); // Réinitialise l'heure pour la comparaison de date
+    monday.setHours(0, 0, 0, 0);
     return monday;
   }, []);
 
-  const formatDate = (date: Date): string => {
+  const formatDate = (date) => {
     return date.toISOString().split('T')[0];
   };
 
-  // --- useEffect pour les Plats enregistrés (dishes) ---
   useEffect(() => {
     const dishesCollectionRef = collection(db, 'dishes');
-    const unsubscribe = onSnapshot(dishesCollectionRef, (snapshot) => {
-      setTotalDishes(snapshot.size); // Le nombre de documents dans la collection
-    }, (error) => {
-      console.error("Erreur lors du chargement du nombre de plats :", error);
-    });
+    const unsubscribe = onSnapshot(
+      dishesCollectionRef,
+      (snapshot) => {
+        setTotalDishes(snapshot.size);
+      },
+      (error) => {
+        console.error('Error loading dishes count:', error);
+      }
+    );
     return () => unsubscribe();
   }, []);
 
-  // --- useEffect pour les Repas planifiés (mealPlans) et le menu de la semaine ---
   useEffect(() => {
     const mealPlansCollectionRef = collection(db, 'mealPlans');
     const monday = getMondayOfCurrentWeek();
     const weekDaysArray = Array.from({ length: 7 }, (_, i) => {
       const day = new Date(monday);
       day.setDate(monday.getDate() + i);
-      return { date: formatDate(day), display: day.toLocaleDateString('fr-FR', { weekday: 'long' }) };
+      return {
+        date: formatDate(day),
+        display: day.toLocaleDateString('fr-FR', { weekday: 'long' }),
+      };
     });
 
-    const unsubscribe = onSnapshot(mealPlansCollectionRef, (snapshot) => {
-      let count = 0;
-      const fetchedWeekMenu: { day: string; meal: string; type: 'lunch' | 'dinner' }[] = [];
-      const currentWeekPlans: { [date: string]: MealPlan } = {};
+    const unsubscribe = onSnapshot(
+      mealPlansCollectionRef,
+      (snapshot) => {
+        let count = 0;
+        const fetchedWeekMenu = [];
+        const currentWeekPlans = {};
 
-      snapshot.docs.forEach(doc => {
-        const planDate = doc.id; // L'ID du document est la date YYYY-MM-DD
-        const planData = doc.data() as MealPlan;
+        snapshot.docs.forEach((doc) => {
+          const planDate = doc.id;
+          const planData = doc.data();
 
-        // Filtrer uniquement les plans de la semaine en cours
-        if (weekDaysArray.some(day => day.date === planDate)) {
-          currentWeekPlans[planDate] = { ...planData, date: planDate };
-          if (planData.petit_dejeuner) count++;
-          if (planData.dejeuner) count++;
-          if (planData.diner) count++;
-        }
-      });
-      setPlannedMealsCount(count);
-
-      // Préparer le menu de la semaine pour l'affichage
-      weekDaysArray.forEach(day => {
-        const plan = currentWeekPlans[day.date];
-        if (plan) {
-          if (plan.petit_dejeuner) {
-            fetchedWeekMenu.push({ day: day.display, meal: plan.petit_dejeuner.name, type: 'lunch' });
+          if (weekDaysArray.some((day) => day.date === planDate)) {
+            currentWeekPlans[planDate] = { ...planData, date: planDate };
+            if (planData.petit_dejeuner) count++;
+            if (planData.dejeuner) count++;
+            if (planData.diner) count++;
           }
-          if (plan.dejeuner) {
-            fetchedWeekMenu.push({ day: day.display, meal: plan.dejeuner.name, type: 'lunch' });
-          }
-          if (plan.diner) {
-            fetchedWeekMenu.push({ day: day.display, meal: plan.diner.name, type: 'dinner' });
-          }
-        }
-      });
-      setCurrentWeekMenu(fetchedWeekMenu);
+        });
+        setPlannedMealsCount(count);
 
-    }, (error) => {
-      console.error("Erreur lors du chargement des plans de repas :", error);
-    });
+        weekDaysArray.forEach((day) => {
+          const plan = currentWeekPlans[day.date];
+          if (plan) {
+            if (plan.petit_dejeuner) {
+              fetchedWeekMenu.push({
+                day: day.display,
+                meal: plan.petit_dejeuner.name,
+                type: 'lunch',
+              });
+            }
+            if (plan.dejeuner) {
+              fetchedWeekMenu.push({
+                day: day.display,
+                meal: plan.dejeuner.name,
+                type: 'lunch',
+              });
+            }
+            if (plan.diner) {
+              fetchedWeekMenu.push({
+                day: day.display,
+                meal: plan.diner.name,
+                type: 'dinner',
+              });
+            }
+          }
+        });
+        setCurrentWeekMenu(fetchedWeekMenu);
+      },
+      (error) => {
+        console.error('Error loading meal plans:', error);
+      }
+    );
     return () => unsubscribe();
-  }, [getMondayOfCurrentWeek]); // Dépend de getMondayOfCurrentWeek pour se rafraîchir chaque semaine
+  }, [getMondayOfCurrentWeek]);
 
-  // --- useEffect pour les Listes de courses (shoppingLists) ---
   useEffect(() => {
     const shoppingListsCollectionRef = collection(db, 'shoppingLists');
-    const unsubscribe = onSnapshot(shoppingListsCollectionRef, (snapshot) => {
-      let householdSum = 0;
-      let totalItems = 0;
-      let purchasedItems = 0;
-      let estimatedBudgetSum = 0;
+    const unsubscribe = onSnapshot(
+      shoppingListsCollectionRef,
+      (snapshot) => {
+        let householdSum = 0;
+        let totalItems = 0;
+        let purchasedItems = 0;
+        let estimatedBudgetSum = 0;
 
-      snapshot.docs.forEach(doc => {
-        const listData = doc.data() as ShoppingList;
-        householdSum += listData.householdSize || 0;
-        estimatedBudgetSum += listData.estimatedBudget || 0;
-        
-        if (listData.items) {
-          totalItems += listData.items.length;
-          purchasedItems += listData.items.filter(item => item.purchased).length;
-        }
-      });
-      setTotalHouseholdSize(householdSum);
-      setTotalShoppingItems(totalItems);
-      setTotalPurchasedItems(purchasedItems);
-      setTotalEstimatedBudget(estimatedBudgetSum);
+        snapshot.docs.forEach((doc) => {
+          const listData = doc.data();
+          householdSum += listData.householdSize || 0;
+          estimatedBudgetSum += listData.estimatedBudget || 0;
 
-    }, (error) => {
-      console.error("Erreur lors du chargement des listes de courses :", error);
-    });
+          if (listData.items) {
+            totalItems += listData.items.length;
+            purchasedItems += listData.items.filter((item) => item.purchased).length;
+          }
+        });
+        setTotalHouseholdSize(householdSum);
+        setTotalShoppingItems(totalItems);
+        setTotalPurchasedItems(purchasedItems);
+        setTotalEstimatedBudget(estimatedBudgetSum);
+      },
+      (error) => {
+        console.error('Error loading shopping lists:', error);
+      }
+    );
     return () => unsubscribe();
   }, []);
 
   const quickActions = [
     {
       title: t('dashboard.addPlate'),
-      description: 'Ajouter un nouveau plat à votre collection',
+      description: t('dashboard.addPlateDesc'),
       icon: ChefHat,
-      link: '/mes-plats',
-      color: 'from-blue-500 to-blue-600'
+      link: 'MesPlats',
+      color: '#3b82f6',
     },
     {
-      title: 'Planifier la semaine',
-      description: 'Organiser vos repas pour la semaine',
+      title: t('dashboard.planWeek'),
+      description: t('dashboard.planWeekDesc'),
       icon: Calendar,
-      link: '/programmation',
-      color: 'from-green-500 to-green-600'
+      link: 'Programmation',
+      color: '#22c55e',
     },
     {
       title: t('dashboard.generateList'),
-      description: 'Créer votre liste de courses',
+      description: t('dashboard.generateListDesc'),
       icon: ShoppingCart,
-      link: '/liste-de-courses',
-      color: 'from-orange-500 to-orange-600'
+      link: 'ListeDeCourses',
+      color: '#f97316',
     },
     {
       title: t('dashboard.askAI'),
-      description: 'Obtenir des conseils nutritionnels',
+      description: t('dashboard.askAIDesc'),
       icon: Bot,
-      link: '/assistant',
-      color: 'from-purple-500 to-purple-600'
-    }
+      link: 'Assistant',
+      color: '#9333ea',
+    },
   ];
 
-  // Les statistiques sont maintenant basées sur les états dynamiques
   const stats = [
     {
-      title: 'Plats enregistrés',
+      title: t('dashboard.savedDishes'),
       value: totalDishes.toString(),
       icon: ChefHat,
-      color: 'text-blue-600 bg-blue-100'
+      color: '#dbeafe',
+      textColor: '#3b82f6',
     },
     {
-      title: 'Repas planifiés',
+      title: t('dashboard.plannedMeals'),
       value: plannedMealsCount.toString(),
       icon: Calendar,
-      color: 'text-green-600 bg-green-100'
+      color: '#dcfce7',
+      textColor: '#22c55e',
     },
     {
-      title: 'Personnes',
+      title: t('dashboard.people'),
       value: totalHouseholdSize.toString(),
       icon: Users,
-      color: 'text-orange-600 bg-orange-100'
+      color: '#ffedd5',
+      textColor: '#f97316',
     },
     {
-      title: 'Articles de courses',
+      title: t('dashboard.shoppingItems'),
       value: totalShoppingItems.toString(),
       icon: Package,
-      color: 'text-pink-600 bg-pink-100'
+      color: '#fce7f3',
+      textColor: '#ec4899',
     },
     {
-      title: 'Budget estimé',
+      title: t('dashboard.estimatedBudget'),
       value: `${totalEstimatedBudget.toFixed(2)}€`,
       icon: DollarSign,
-      color: 'text-red-600 bg-red-100'
+      color: '#fee2e2',
+      textColor: '#ef4444',
     },
     {
-      title: 'Articles achetés',
+      title: t('dashboard.purchasedItems'),
       value: totalPurchasedItems.toString(),
       icon: CheckCircle2,
-      color: 'text-teal-600 bg-teal-100'
-    }
+      color: '#ccfbf1',
+      textColor: '#14b8a6',
+    },
   ];
 
   return (
     <Layout>
-      <div className="space-y-8">
+      <ScrollView style={styles.container}>
         {/* Header */}
-        <div className="bg-gradient-to-r from-green-500 to-green-600 rounded-2xl p-8 text-white animate-fade-in">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between">
-            <div>
-              <h1 className="text-3xl font-bold mb-2">
-                {t('dashboard.welcome')}, {user?.firstName || 'Utilisateur'} ! 👋
-              </h1>
-              <p className="text-green-100 text-lg">
-                Prêt à planifier de délicieux repas pour cette semaine ?
-              </p>
-            </div>
-            
-            <div className="mt-6 md:mt-0">
-              <Link
-                to="/programmation"
-                className="inline-flex items-center space-x-2 px-6 py-3 bg-white text-green-600 font-semibold rounded-xl hover:bg-green-50 transition-colors shadow-lg"
-              >
-                <Plus className="w-5 h-5" />
-                <span>Planifier cette semaine</span>
-              </Link>
-            </div>
-          </div>
-        </div>
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.headerTitle}>
+              {t('dashboard.welcome')}, {user?.firstName || t('dashboard.user')} ! 👋
+            </Text>
+            <Text style={styles.headerSubtitle}>
+              {t('dashboard.readyToPlan')}
+            </Text>
+          </View>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Programmation')}
+            style={styles.headerButton}
+          >
+            <Plus size={20} color="#15803d" />
+            <Text style={styles.headerButtonText}>{t('dashboard.planThisWeek')}</Text>
+          </TouchableOpacity>
+        </View>
 
         {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6 animate-slide-up">
+        <View style={styles.statsContainer}>
           {stats.map((stat, index) => {
             const Icon = stat.icon;
             return (
-              <div
-                key={index}
-                className="bg-white rounded-xl p-6 shadow-lg border border-gray-100 hover:shadow-xl transition-shadow"
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-gray-600 text-sm font-medium">{stat.title}</p>
-                    <p className="text-3xl font-bold text-gray-900 mt-1">{stat.value}</p>
-                  </div>
-                  <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${stat.color}`}>
-                    <Icon className="w-6 h-6" />
-                  </div>
-                </div>
-              </div>
+              <Card key={index} style={styles.statCard}>
+                <CardContent style={styles.statContent}>
+                  <Text style={styles.statTitle}>{stat.title}</Text>
+                  <Text style={styles.statValue}>{stat.value}</Text>
+                  <View style={[styles.statIconContainer, { backgroundColor: stat.color }]}>
+                    <Icon size={24} color={stat.textColor} />
+                  </View>
+                </CardContent>
+              </Card>
             );
           })}
-        </div>
+        </View>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <View style={styles.sectionContainer}>
           {/* Quick Actions */}
-          <div className="animate-slide-up" style={{ animationDelay: '0.1s' }}>
-            <h2 className="text-2xl font-bold text-gray-900 mb-6">
-              {t('dashboard.quickActions')}
-            </h2>
-            
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <View>
+            <Text style={styles.sectionTitle}>{t('dashboard.quickActions')}</Text>
+            <View style={styles.quickActionsContainer}>
               {quickActions.map((action, index) => {
                 const Icon = action.icon;
                 return (
-                  <Link
+                  <TouchableOpacity
                     key={index}
-                    to={action.link}
-                    className="group p-6 bg-white rounded-xl shadow-lg border border-gray-100 hover:shadow-xl transition-all duration-200 transform hover:-translate-y-1"
+                    onPress={() => navigation.navigate(action.link)}
+                    style={styles.quickActionCard}
                   >
-                    <div className={`w-12 h-12 bg-gradient-to-r ${action.color} rounded-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
-                      <Icon className="w-6 h-6 text-white" />
-                    </div>
-                    
-                    <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                      {action.title}
-                    </h3>
-                    
-                    <p className="text-gray-600 text-sm">
-                      {action.description}
-                    </p>
-                  </Link>
+                    <View style={[styles.quickActionIconContainer, { backgroundColor: action.color }]}>
+                      <Icon size={24} color="#ffffff" />
+                    </View>
+                    <Text style={styles.quickActionTitle}>{action.title}</Text>
+                    <Text style={styles.quickActionDescription}>{action.description}</Text>
+                  </TouchableOpacity>
                 );
               })}
-            </div>
-          </div>
+            </View>
+          </View>
 
           {/* Week Menu Preview */}
-          <div className="animate-slide-up" style={{ animationDelay: '0.2s' }}>
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-bold text-gray-900">
-                {t('dashboard.weekMenu')}
-              </h2>
-              <Link
-                to="/programmation"
-                className="text-green-600 hover:text-green-700 font-medium transition-colors"
-              >
-                Voir tout →
-              </Link>
-            </div>
-            
-            <div className="bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden">
-              <div className="p-6">
+          <View>
+            <View style={styles.weekMenuHeader}>
+              <Text style={styles.sectionTitle}>{t('dashboard.weekMenu')}</Text>
+              <TouchableOpacity onPress={() => navigation.navigate('Programmation')}>
+                <Text style={styles.seeAllText}>{t('dashboard.seeAll')}</Text>
+              </TouchableOpacity>
+            </View>
+            <Card style={styles.weekMenuCard}>
+              <CardContent style={styles.weekMenuContent}>
                 {currentWeekMenu.length > 0 ? (
-                  <div className="space-y-4">
+                  <View style={styles.weekMenuList}>
                     {currentWeekMenu.map((item, index) => (
-                      <div
-                        key={index}
-                        className="flex items-center space-x-4 p-3 bg-gray-50 rounded-lg"
-                      >
-                        <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                          <Clock className="w-5 h-5 text-green-600" />
-                        </div>
-                        
-                        <div className="flex-1">
-                          <p className="font-medium text-gray-900">{item.day}</p>
-                          <p className="text-sm text-gray-600">{item.meal}</p>
-                        </div>
-                        
-                        <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                          item.type === 'lunch' 
-                            ? 'bg-blue-100 text-blue-700' 
-                            : 'bg-orange-100 text-orange-700'
-                        }`}>
-                          {item.type === 'lunch' ? 'Déjeuner' : 'Dîner'}
-                        </span>
-                      </div>
+                      <View key={index} style={styles.weekMenuItem}>
+                        <View style={styles.weekMenuIconContainer}>
+                          <Clock size={20} color="#16a34a" />
+                        </View>
+                        <View style={styles.weekMenuDetails}>
+                          <Text style={styles.weekMenuDay}>{item.day}</Text>
+                          <Text style={styles.weekMenuMeal}>{item.meal}</Text>
+                        </View>
+                        <Badge
+                          style={[
+                            styles.weekMenuBadge,
+                            item.type === 'lunch' ? styles.badgeLunch : styles.badgeDinner,
+                          ]}
+                        >
+                          {item.type === 'lunch' ? t('dashboard.lunch') : t('dashboard.dinner')}
+                        </Badge>
+                      </View>
                     ))}
-                  </div>
+                  </View>
                 ) : (
-                  <div className="text-center py-8">
-                    <Calendar className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-                    <p className="text-gray-500 mb-4">
-                      Aucun repas planifié pour cette semaine
-                    </p>
-                    <Link
-                      to="/programmation"
-                      className="inline-flex items-center space-x-2 px-4 py-2 bg-green-500 text-white font-medium rounded-lg hover:bg-green-600 transition-colors"
+                  <View style={styles.emptyMenuContainer}>
+                    <Calendar size={48} color="#d1d5db" />
+                    <Text style={styles.emptyMenuText}>{t('dashboard.noMealsPlanned')}</Text>
+                    <TouchableOpacity
+                      onPress={() => navigation.navigate('Programmation')}
+                      style={styles.planButton}
                     >
-                      <Plus className="w-4 h-4" />
-                      <span>Commencer la planification</span>
-                    </Link>
-                  </div>
+                      <Plus size={16} color="#ffffff" />
+                      <Text style={styles.planButtonText}>{t('dashboard.startPlanning')}</Text>
+                    </TouchableOpacity>
+                  </View>
                 )}
-              </div>
-            </div>
-          </div>
-        </div>
+              </CardContent>
+            </Card>
+          </View>
+        </View>
 
-        {/* Recent Activity (Still Static - consider a dedicated 'activities' collection for dynamic data) */}
-        <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-6 animate-slide-up" style={{ animationDelay: '0.3s' }}>
-          <h2 className="text-2xl font-bold text-gray-900 mb-6">Activité récente</h2>
-          
-          <div className="space-y-4">
-            <div className="flex items-center space-x-4 p-4 bg-gray-50 rounded-lg">
-              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                <ChefHat className="w-5 h-5 text-blue-600" />
-              </div>
-              <div className="flex-1">
-                <p className="font-medium text-gray-900">Nouveau plat ajouté</p>
-                <p className="text-sm text-gray-600">Salade de quinoa aux légumes • Il y a 2 heures</p>
-              </div>
-            </div>
-            
-            <div className="flex items-center space-x-4 p-4 bg-gray-50 rounded-lg">
-              <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                <Calendar className="w-5 h-5 text-green-600" />
-              </div>
-              <div className="flex-1">
-                <p className="font-medium text-gray-900">Menu de la semaine mis à jour</p>
-                <p className="text-sm text-gray-600">7 repas planifiés • Hier</p>
-              </div>
-            </div>
-            
-            <div className="flex items-center space-x-4 p-4 bg-gray-50 rounded-lg">
-              <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
-                <Bot className="w-5 h-5 text-purple-600" />
-              </div>
-              <div className="flex-1">
-                <p className="font-medium text-gray-900">Conseil IA reçu</p>
-                <p className="text-sm text-gray-600">Suggestions pour équilibrer votre alimentation • Il y a 3 jours</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+        {/* Recent Activity */}
+        <Card style={styles.activityCard}>
+          <CardContent style={styles.activityContent}>
+            <Text style={styles.sectionTitle}>{t('dashboard.recentActivity')}</Text>
+            <View style={styles.activityList}>
+              <View style={styles.activityItem}>
+                <View style={[styles.activityIconContainer, { backgroundColor: '#dbeafe' }]}>
+                  <ChefHat size={20} color="#3b82f6" />
+                </View>
+                <View style={styles.activityDetails}>
+                  <Text style={styles.activityTitle}>{t('dashboard.newDishAdded')}</Text>
+                  <Text style={styles.activityDescription}>
+                    {t('dashboard.quinoaSalad')} • {t('dashboard.twoHoursAgo')}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.activityItem}>
+                <View style={[styles.activityIconContainer, { backgroundColor: '#dcfce7' }]}>
+                  <Calendar size={20} color="#22c55e" />
+                </View>
+                <View style={styles.activityDetails}>
+                  <Text style={styles.activityTitle}>{t('dashboard.weekMenuUpdated')}</Text>
+                  <Text style={styles.activityDescription}>
+                    {t('dashboard.sevenMealsPlanned')} • {t('dashboard.yesterday')}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.activityItem}>
+                <View style={[styles.activityIconContainer, { backgroundColor: '#f3e8ff' }]}>
+                  <Bot size={20} color="#9333ea" />
+                </View>
+                <View style={styles.activityDetails}>
+                  <Text style={styles.activityTitle}>{t('dashboard.aiAdviceReceived')}</Text>
+                  <Text style={styles.activityDescription}>
+                    {t('dashboard.nutritionSuggestions')} • {t('dashboard.threeDaysAgo')}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          </CardContent>
+        </Card>
+      </ScrollView>
     </Layout>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    padding: 16,
+  },
+  header: {
+    backgroundColor: '#16a34a',
+    borderRadius: 16,
+    padding: 32,
+    marginBottom: 32,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#ffffff',
+    marginBottom: 8,
+  },
+  headerSubtitle: {
+    fontSize: 18,
+    color: '#d1fae5',
+  },
+  headerButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 12,
+    marginTop: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  headerButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#15803d',
+    marginLeft: 8,
+  },
+  statsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 16,
+    marginBottom: 32,
+  },
+  statCard: {
+    flex: 1,
+    minWidth: '45%',
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#f3f4f6',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  statContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    padding: 24,
+  },
+  statTitle: {
+    fontSize: 14,
+    color: '#6b7280',
+    fontWeight: '500',
+  },
+  statValue: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#111827',
+    marginTop: 4,
+  },
+  statIconContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  sectionContainer: {
+    gap: 32,
+    marginBottom: 32,
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#111827',
+    marginBottom: 24,
+  },
+  quickActionsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 16,
+  },
+  quickActionCard: {
+    flex: 1,
+    minWidth: '45%',
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#f3f4f6',
+    padding: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  quickActionIconContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  quickActionTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#111827',
+    marginBottom: 8,
+  },
+  quickActionDescription: {
+    fontSize: 14,
+    color: '#6b7280',
+  },
+  weekMenuHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  seeAllText: {
+    fontSize: 14,
+    color: '#16a34a',
+    fontWeight: '500',
+  },
+  weekMenuCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#f3f4f6',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  weekMenuContent: {
+    padding: 24,
+  },
+  weekMenuList: {
+    gap: 16,
+  },
+  weekMenuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f9fafb',
+    borderRadius: 8,
+    padding: 12,
+    gap: 16,
+  },
+  weekMenuIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    backgroundColor: '#f0fdf4',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  weekMenuDetails: {
+    flex: 1,
+  },
+  weekMenuDay: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: '#111827',
+  },
+  weekMenuMeal: {
+    fontSize: 14,
+    color: '#6b7280',
+  },
+  weekMenuBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  badgeLunch: {
+    backgroundColor: '#dbeafe',
+    color: '#1e40af',
+  },
+  badgeDinner: {
+    backgroundColor: '#ffedd5',
+    color: '#c2410c',
+  },
+  emptyMenuContainer: {
+    alignItems: 'center',
+    paddingVertical: 32,
+  },
+  emptyMenuText: {
+    fontSize: 16,
+    color: '#6b7280',
+    marginVertical: 16,
+  },
+  planButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#16a34a',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 8,
+    gap: 8,
+  },
+  planButtonText: {
+    fontSize: 14,
+    color: '#ffffff',
+    fontWeight: '500',
+  },
+  activityCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#f3f4f6',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  activityContent: {
+    padding: 24,
+  },
+  activityList: {
+    gap: 16,
+  },
+  activityItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f9fafb',
+    borderRadius: 8,
+    padding: 16,
+    gap: 16,
+  },
+  activityIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  activityDetails: {
+    flex: 1,
+  },
+  activityTitle: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: '#111827',
+  },
+  activityDescription: {
+    fontSize: 14,
+    color: '#6b7280',
+  },
+});
 
 export default Dashboard;

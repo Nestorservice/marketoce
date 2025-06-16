@@ -1,10 +1,38 @@
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent } from '../ui/card';
-import { Users, ChefHat, Calendar, ShoppingCart } from 'lucide-react';
+import { View, Text, StyleSheet, ActivityIndicator, ScrollView } from 'react-native';
+import { Card } from 'react-native-paper'; // A common choice for card-like components in RN
+import Icon from 'react-native-vector-icons/Feather'; // Using Feather icons, similar to Lucide
 
-// Import Firebase functions
+// Import Firebase functions (assuming your firebase.ts is set up correctly for RN)
 import { db, collection, getDocs, query, where } from '../../services/firebase';
-import { toast } from 'sonner'; // For notifications
+// For notifications, you might use 'react-native-toast-message' or a similar library.
+// For simplicity, I'll use console.error for now, but you'd integrate a toast library.
+// import Toast from 'react-native-toast-message';
+
+// Define types for better readability and maintainability
+interface StatCardProps {
+  title: string;
+  value: string;
+  change: string;
+  iconName: string; // Icon name as string for react-native-vector-icons
+  color: string;
+  bgColor: string;
+}
+
+const StatCard: React.FC<StatCardProps> = ({ title, value, change, iconName, color, bgColor }) => (
+  <Card style={styles.card}>
+    <Card.Content style={styles.cardContent}>
+      <View style={styles.cardHeader}>
+        <View style={[styles.iconContainer, { backgroundColor: bgColor }]}>
+          <Icon name={iconName} size={24} color={color} />
+        </View>
+        <Text style={styles.changeText}>{change}</Text>
+      </View>
+      <Text style={styles.valueText}>{value}</Text>
+      <Text style={styles.titleText}>{title}</Text>
+    </Card.Content>
+  </Card>
+);
 
 const AdminStats: React.FC = () => {
   const [activeUsers, setActiveUsers] = useState<number>(0);
@@ -20,109 +48,187 @@ const AdminStats: React.FC = () => {
       setError(null);
       try {
         // --- Fetch Active Users ---
-        // Assuming 'users' collection has a 'status' field.
-        // You might define 'active' based on last login, specific flag, etc.
-        // For simplicity, let's count all users for now.
-        // If you have a 'lastActive' timestamp, you could query for users active in the last 7 days:
-        // const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-        // const usersQuery = query(collection(db, 'users'), where('lastActive', '>=', sevenDaysAgo));
         const usersSnapshot = await getDocs(collection(db, 'users'));
-        setActiveUsers(usersSnapshot.size); // Count all documents in 'users' collection
+        setActiveUsers(usersSnapshot.size);
 
         // --- Fetch Approved Dishes ---
-        // Assuming 'dishes' collection with a 'status' field (e.g., 'pending', 'approved').
         const dishesQuery = query(collection(db, 'dishes'), where('status', '==', 'approved'));
         const dishesSnapshot = await getDocs(dishesQuery);
         setApprovedDishes(dishesSnapshot.size);
 
         // --- Fetch Weekly Plans ---
-        // Assuming 'mealPlans' collection with a 'startDate' or 'weekNumber' field.
-        // For simplicity, let's count all meal plans for now, or you could filter by current week.
-        // A more advanced approach would involve checking if a plan's dates overlap with the current week.
         const plansSnapshot = await getDocs(collection(db, 'mealPlans'));
-        setWeeklyPlans(plansSnapshot.size); // Counts all existing plans
+        setWeeklyPlans(plansSnapshot.size);
 
         // --- Fetch Shopping Lists ---
-        // Assuming 'shoppingLists' collection exists.
         const shoppingListsSnapshot = await getDocs(collection(db, 'shoppingLists'));
         setShoppingLists(shoppingListsSnapshot.size);
 
       } catch (err) {
         console.error("Error fetching admin stats:", err);
         setError("Failed to load statistics.");
-        toast.error("Échec du chargement des statistiques.");
+        // If using react-native-toast-message:
+        // Toast.show({
+        //   type: 'error',
+        //   text1: 'Erreur',
+        //   text2: 'Échec du chargement des statistiques.',
+        // });
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchAdminStats();
-  }, []); // Empty dependency array means this runs once on mount
+  }, []);
 
   const stats = [
     {
       title: 'Utilisateurs actifs',
       value: isLoading ? '...' : activeUsers.toString(),
-      change: '+12%', // These changes are static, you'd need more data/logic for dynamic changes
-      icon: Users,
-      color: 'text-blue-600 bg-blue-100'
+      change: '+12%',
+      iconName: 'users', // Feather icon name
+      color: '#2563eb', // Equivalent to text-blue-600
+      bgColor: '#dbeafe' // Equivalent to bg-blue-100
     },
     {
       title: 'Plats approuvés',
       value: isLoading ? '...' : approvedDishes.toString(),
       change: '+18%',
-      icon: ChefHat,
-      color: 'text-green-600 bg-green-100'
+      iconName: 'chef-hat', // Feather icon name (or find closest equivalent)
+      color: '#16a34a', // Equivalent to text-green-600
+      bgColor: '#dcfce7' // Equivalent to bg-green-100
     },
     {
       title: 'Plannings cette semaine',
       value: isLoading ? '...' : weeklyPlans.toString(),
       change: '+25%',
-      icon: Calendar,
-      color: 'text-orange-600 bg-orange-100'
+      iconName: 'calendar', // Feather icon name
+      color: '#ea580c', // Equivalent to text-orange-600
+      bgColor: '#ffedd5' // Equivalent to bg-orange-100
     },
     {
       title: 'Listes de courses',
       value: isLoading ? '...' : shoppingLists.toString(),
       change: '+31%',
-      icon: ShoppingCart,
-      color: 'text-purple-600 bg-purple-100'
+      iconName: 'shopping-cart', // Feather icon name
+      color: '#7c3aed', // Equivalent to text-purple-600
+      bgColor: '#ede9fe' // Equivalent to bg-purple-100
     }
   ];
 
   if (error) {
     return (
-      <div className="text-center text-red-600 p-4">
-        <p>{error}</p>
-        <p>Veuillez vérifier votre connexion et les règles de sécurité Firebase.</p>
-      </div>
+      <View style={styles.errorContainer}>
+        <Text style={styles.errorText}>{error}</Text>
+        <Text style={styles.errorSubText}>Veuillez vérifier votre connexion et les règles de sécurité Firebase.</Text>
+      </View>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      {stats.map((stat, index) => {
-        const Icon = stat.icon;
-        return (
-          <Card key={index} className="hover:shadow-lg transition-shadow">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${stat.color}`}>
-                  <Icon className="w-6 h-6" />
-                </div>
-                <span className="text-green-600 text-sm font-medium bg-green-100 px-2 py-1 rounded-full">
-                  {stat.change}
-                </span>
-              </div>
-
-              <h3 className="text-2xl font-bold text-gray-900 mb-1">{stat.value}</h3>
-              <p className="text-gray-600 text-sm">{stat.title}</p>
-            </CardContent>
-          </Card>
-        );
-      })}
-    </div>
+    <ScrollView contentContainerStyle={styles.container}>
+      {isLoading && (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#0000ff" />
+          <Text style={styles.loadingText}>Chargement des statistiques...</Text>
+        </View>
+      )}
+      {!isLoading && stats.map((stat, index) => (
+        <StatCard
+          key={index}
+          title={stat.title}
+          value={stat.value}
+          change={stat.change}
+          iconName={stat.iconName}
+          color={stat.color}
+          bgColor={stat.bgColor}
+        />
+      ))}
+    </ScrollView>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between', // Adjust as needed
+    padding: 16,
+    gap: 16, // Simulates Tailwind's gap utility
+  },
+  card: {
+    width: '48%', // For two columns on larger screens, adjust as needed
+    marginBottom: 16, // Space between cards vertically
+    elevation: 2, // Shadow for Android
+    shadowColor: '#000', // Shadow for iOS
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 1.41,
+    borderRadius: 8,
+  },
+  cardContent: {
+    padding: 16,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  iconContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  changeText: {
+    color: '#16a34a', // Corresponds to text-green-600
+    fontSize: 12,
+    fontWeight: '500',
+    backgroundColor: '#dcfce7', // Corresponds to bg-green-100
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999, // For full rounded corners
+  },
+  valueText: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#1a202c', // Corresponds to text-gray-900
+    marginBottom: 4,
+  },
+  titleText: {
+    fontSize: 14,
+    color: '#4a5568', // Corresponds to text-gray-600
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  errorText: {
+    fontSize: 18,
+    color: '#dc2626', // Red-600
+    textAlign: 'center',
+    marginBottom: 10,
+  },
+  errorSubText: {
+    fontSize: 14,
+    color: '#7f1d1d', // Red-800
+    textAlign: 'center',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: '#4a5568',
+  },
+});
 
 export default AdminStats;

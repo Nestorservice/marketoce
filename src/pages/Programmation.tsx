@@ -1,26 +1,18 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import Layout from '../components/Layout';
-import { Button } from '../components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/ui/dialog';
-import { Badge } from '../components/ui/badge';
 import {
-  Plus,
-  ChefHat,
-  Clock,
-  Users,
-  X,
-  ArrowLeft,
-  ArrowRight,
-  Sparkles,
-  Utensils,
-  TrendingUp
-} from 'lucide-react';
-import { toast } from 'sonner';
-
-// Importe les fonctions et l'instance db de Firebase
-import { db } from '../services/firebase'; // Assure-toi que le chemin est correct
-import { collection, getDocs, doc, setDoc, deleteField, onSnapshot, query, where } from 'firebase/firestore';
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  FlatList,
+  Modal,
+  SafeAreaView,
+  ScrollView,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import Toast from 'react-native-toast-message';
+import { db } from '../services/firebase';
+import { collection, getDocs, doc, setDoc, deleteField, onSnapshot } from 'firebase/firestore';
 
 interface Dish {
   id: string;
@@ -45,17 +37,14 @@ interface MealPlan {
 const Programmation: React.FC = () => {
   const [currentWeek, setCurrentWeek] = useState(() => {
     const today = new Date();
-    const monday = new Date(today.setDate(today.getDate() - today.getDay() + 1));
-    return monday;
+    return new Date(today.setDate(today.getDate() - today.getDay() + 1));
   });
-
   const [mealPlans, setMealPlans] = useState<MealPlan[]>([]);
-  const [availableDishes, setAvailableDishes] = useState<Dish[]>([]); // Données des plats chargées depuis Firebase
+  const [availableDishes, setAvailableDishes] = useState<Dish[]>([]);
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [selectedMealType, setSelectedMealType] = useState<'petit_dejeuner' | 'dejeuner' | 'diner'>('dejeuner');
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // --- Fonctions utilitaires de date ---
   const formatDate = (date: Date): string => {
     return date.toISOString().split('T')[0];
   };
@@ -64,7 +53,7 @@ const Programmation: React.FC = () => {
     return date.toLocaleDateString('fr-FR', {
       weekday: 'long',
       day: 'numeric',
-      month: 'short'
+      month: 'short',
     });
   };
 
@@ -78,75 +67,52 @@ const Programmation: React.FC = () => {
     return days;
   }, [currentWeek]);
 
-  // --- Chargement des plats disponibles depuis Firestore ---
   useEffect(() => {
     const fetchDishes = async () => {
       try {
         const querySnapshot = await getDocs(collection(db, 'dishes'));
-        const dishesList: Dish[] = querySnapshot.docs.map(doc => ({
+        const dishesList: Dish[] = querySnapshot.docs.map((doc) => ({
           id: doc.id,
-          ...doc.data()
-        } as Dish)); // Assure-toi que les champs correspondent à l'interface Dish
+          ...doc.data(),
+        } as Dish));
         setAvailableDishes(dishesList);
       } catch (error) {
-        console.error("Erreur lors du chargement des plats :", error);
-        toast.error('Impossible de charger les plats disponibles.');
+        console.error('Erreur lors du chargement des plats :', error);
+        Toast.show({ type: 'error', text1: 'Impossible de charger les plats disponibles.' });
       }
     };
-
     fetchDishes();
-  }, []); // Exécuté une seule fois au montage du composant
+  }, []);
 
-  // --- Chargement des plans de repas pour la semaine actuelle depuis Firestore (avec listener temps réel) ---
   useEffect(() => {
     const weekStart = formatDate(getWeekDays()[0]);
     const weekEnd = formatDate(getWeekDays()[6]);
-
-    // Firestore ne supporte pas les requêtes "between" sur un seul champ pour la range
-    // Nous allons plutôt récupérer tous les documents et filtrer côté client,
-    // ou si le dataset est grand, structurer les requêtes par année/mois.
-    // Pour une semaine, on peut récupérer tous les documents et filtrer.
-    // MIEUX: Utiliser un champ 'timestamp' pour la date et des requêtes de range.
-    // Pour cet exemple, nous allons écouter toute la collection et filtrer,
-    // ce qui est acceptable pour un petit nombre de plans de repas, mais pas optimal pour des millions.
-
     const mealPlansRef = collection(db, 'mealPlans');
-    // Une requête filtrée par date si tes dates sont des Timestamps ou des chaînes comparables.
-    // Par exemple, si date est un champ Timestamp:
-    // const q = query(mealPlansRef, where('date', '>=', weekStart), where('date', '<=', weekEnd));
-
-    // Pour l'instant, on récupère tout pour simuler la portée de la semaine
-    // et filtre en mémoire. Pour une application à grande échelle, utiliser
-    // des requêtes plus fines avec des champs de date Timestamp.
     const unsubscribe = onSnapshot(mealPlansRef, (snapshot) => {
-      const plansList: MealPlan[] = snapshot.docs.map(doc => ({
-        date: doc.id, // L'ID du document est la date (YYYY-MM-DD)
-        ...doc.data()
-      } as MealPlan)).filter(plan => {
-        // Filtrer les plans qui appartiennent à la semaine actuelle
-        return plan.date >= weekStart && plan.date <= weekEnd;
-      });
+      const plansList: MealPlan[] = snapshot.docs
+        .map((doc) => ({
+          date: doc.id,
+          ...doc.data(),
+        } as MealPlan))
+        .filter((plan) => plan.date >= weekStart && plan.date <= weekEnd);
       setMealPlans(plansList);
     }, (error) => {
-      console.error("Erreur lors du chargement des plans de repas :", error);
-      toast.error('Impossible de charger les plans de repas.');
+      console.error('Erreur lors du chargement des plans de repas :', error);
+      Toast.show({ type: 'error', text1: 'Impossible de charger les plans de repas.' });
     });
-
-    // Nettoyage de l'abonnement lors du démontage du composant ou du changement de semaine
     return () => unsubscribe();
-  }, [currentWeek, getWeekDays]); // Re-exécuté si la semaine change
+  }, [currentWeek, getWeekDays]);
 
-  // --- Logique d'ajout, mise à jour et suppression des plans de repas ---
   const getMealPlanForDate = (date: string): MealPlan => {
-    return mealPlans.find(plan => plan.date === date) || { date };
+    return mealPlans.find((plan) => plan.date === date) || { date };
   };
 
   const getDishesForMealType = (mealType: 'petit_dejeuner' | 'dejeuner' | 'diner') => {
-    return availableDishes.filter(dish => dish.category === mealType);
+    return availableDishes.filter((dish) => dish.category === mealType);
   };
 
   const addDishToPlan = async (date: string, mealType: 'petit_dejeuner' | 'dejeuner' | 'diner', dish: Dish) => {
-    const docRef = doc(db, 'mealPlans', date); // Référence au document pour la date
+    const docRef = doc(db, 'mealPlans', date);
     const dishDataToSave = {
       id: dish.id,
       name: dish.name,
@@ -158,37 +124,28 @@ const Programmation: React.FC = () => {
       isHalal: dish.isHalal,
       isGlutenFree: dish.isGlutenFree,
       isSportFriendly: dish.isSportFriendly,
-      // N'incluez pas d'autres champs lourds comme `description` ou `image` ici
-      // si tu ne les utilises pas directement dans le plan de repas pour économiser l'espace.
     };
-
     try {
-      await setDoc(docRef, {
-        date: date, // Stocke la date aussi comme champ
-        [mealType]: dishDataToSave // Ajoute ou écrase le plat pour ce type de repas
-      }, { merge: true }); // 'merge: true' pour mettre à jour sans écraser les autres repas de la journée
+      await setDoc(docRef, { date, [mealType]: dishDataToSave }, { merge: true });
       setIsModalOpen(false);
-      toast.success('Plat ajouté au planning');
+      Toast.show({ type: 'success', text1: 'Plat ajouté au planning' });
     } catch (error) {
-      console.error("Erreur lors de l'ajout du plat au planning :", error);
-      toast.error('Impossible d\'ajouter le plat au planning.');
+      console.error('Erreur lors de l’ajout du plat au planning :', error);
+      Toast.show({ type: 'error', text1: 'Impossible d’ajouter le plat au planning.' });
     }
   };
 
   const removeDishFromPlan = async (date: string, mealType: 'petit_dejeuner' | 'dejeuner' | 'diner') => {
     const docRef = doc(db, 'mealPlans', date);
     try {
-      await setDoc(docRef, {
-        [mealType]: deleteField() // Supprime le champ du type de repas
-      }, { merge: true }); // 'merge: true' est crucial pour ne pas effacer les autres repas
-      toast.success('Plat retiré du planning');
+      await setDoc(docRef, { [mealType]: deleteField() }, { merge: true });
+      Toast.show({ type: 'success', text1: 'Plat retiré du planning' });
     } catch (error) {
-      console.error("Erreur lors de la suppression du plat du planning :", error);
-      toast.error('Impossible de retirer le plat du planning.');
+      console.error('Erreur lors de la suppression du plat du planning :', error);
+      Toast.show({ type: 'error', text1: 'Impossible de retirer le plat du planning.' });
     }
   };
 
-  // --- Fonctions de navigation et de calcul ---
   const previousWeek = () => {
     const newWeek = new Date(currentWeek);
     newWeek.setDate(currentWeek.getDate() - 7);
@@ -211,7 +168,7 @@ const Programmation: React.FC = () => {
     const labels = {
       petit_dejeuner: 'Petit-déjeuner',
       dejeuner: 'Déjeuner',
-      diner: 'Dîner'
+      diner: 'Dîner',
     };
     return labels[mealType as keyof typeof labels] || mealType;
   };
@@ -225,337 +182,531 @@ const Programmation: React.FC = () => {
     return total;
   };
 
-  // --- Suggestions IA (simulées) ---
   const generateAISuggestions = async () => {
-    toast.info('Génération des suggestions IA en cours...');
-
+    Toast.show({ type: 'info', text1: 'Génération des suggestions IA en cours...' });
     try {
-      // Pour une vraie intégration Gemini, tu ferais un appel API ici.
-      // Par exemple, une fonction Firebase Cloud Function qui appelle Gemini
-      // et retourne des suggestions basées sur les préférences de l'utilisateur.
-
-      // Simulation de suggestions basées sur les plats disponibles
       const today = new Date();
       const dateStr = formatDate(today);
-
-      const suggestedMeals: { type: 'petit_dejeuner' | 'dejeuner' | 'diner', dish: Dish | undefined }[] = [
-        { type: 'petit_dejeuner', dish: availableDishes.find(d => d.category === 'petit_dejeuner' && d.id === '2') }, // Exemple: Omelette
-        { type: 'dejeuner', dish: availableDishes.find(d => d.category === 'dejeuner' && d.id === '1') },     // Exemple: Salade quinoa
-        { type: 'diner', dish: availableDishes.find(d => d.category === 'diner' && d.id === '3') }          // Exemple: Saumon
+      const suggestedMeals: { type: 'petit_dejeuner' | 'dejeuner' | 'diner'; dish: Dish | undefined }[] = [
+        { type: 'petit_dejeuner', dish: availableDishes.find((d) => d.category === 'petit_dejeuner' && d.id === '2') },
+        { type: 'dejeuner', dish: availableDishes.find((d) => d.category === 'dejeuner' && d.id === '1') },
+        { type: 'diner', dish: availableDishes.find((d) => d.category === 'diner' && d.id === '3') },
       ];
-
       for (const suggestion of suggestedMeals) {
         if (suggestion.dish) {
           await addDishToPlan(dateStr, suggestion.type, suggestion.dish);
         }
       }
-
-      toast.success('Suggestions IA appliquées avec succès!');
+      Toast.show({ type: 'success', text1: 'Suggestions IA appliquées avec succès!' });
     } catch (error) {
       console.error('Erreur lors de la génération des suggestions IA :', error);
-      toast.error('Erreur lors de la génération des suggestions.');
+      Toast.show({ type: 'error', text1: 'Erreur lors de la génération des suggestions.' });
     }
   };
 
   const weekDays = getWeekDays();
 
-  return (
-    <Layout>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="bg-gradient-to-r from-green-500 to-blue-600 rounded-2xl p-8 text-white">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-bold mb-2">Programmation des repas 🍽️</h1>
-              <p className="text-green-100 text-lg">Planifiez vos repas intelligemment pour la semaine</p>
-            </div>
+  const renderDay = ({ item: day }: { item: Date }) => {
+    const dateStr = formatDate(day);
+    const plan = getMealPlanForDate(dateStr);
+    const totalCalories = getTotalCaloriesForDay(dateStr);
+    const isToday = formatDate(new Date()) === dateStr;
 
-            <div className="flex gap-3">
-              <Button
-                onClick={generateAISuggestions}
-                className="bg-white/20 hover:bg-white/30 backdrop-blur-sm"
-              >
-                <Sparkles className="w-5 h-5 mr-2" />
-                Suggestions IA
-              </Button>
-              <Button
-                variant="outline"
-                className="bg-white/10 border-white/20 text-white hover:bg-white/20"
-              >
-                <TrendingUp className="w-5 h-5 mr-2" />
-                Statistiques
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        {/* Navigation semaine */}
-        <Card className="border-2 border-blue-100">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <Button variant="outline" onClick={previousWeek} className="flex items-center gap-2">
-                <ArrowLeft className="w-4 h-4" />
-                Semaine précédente
-              </Button>
-
-              <div className="text-center">
-                <h2 className="text-xl font-bold text-gray-900">
-                  Semaine du {formatDisplayDate(weekDays[0])}
-                </h2>
-                <p className="text-sm text-gray-500">
-                  au {formatDisplayDate(weekDays[6])}
-                </p>
-              </div>
-
-              <Button variant="outline" onClick={nextWeek} className="flex items-center gap-2">
-                Semaine suivante
-                <ArrowRight className="w-4 h-4" />
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Planning hebdomadaire */}
-        <div className="grid grid-cols-1 lg:grid-cols-7 gap-4">
-          {weekDays.map((day) => {
-            const dateStr = formatDate(day);
-            const plan = getMealPlanForDate(dateStr);
-            const totalCalories = getTotalCaloriesForDay(dateStr);
-            const isToday = formatDate(new Date()) === dateStr;
-
-            return (
-              <Card
-                key={dateStr}
-                className={`transition-all duration-200 hover:shadow-lg ${
-                  isToday ? 'ring-2 ring-green-500 shadow-lg' : ''
-                }`}
-              >
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-center">
-                    <div className={`text-sm font-bold ${isToday ? 'text-green-600' : 'text-gray-700'}`}>
-                      {formatDisplayDate(day)}
-                    </div>
-                    {isToday && (
-                      <Badge className="mt-1 bg-green-500 text-white text-xs">
-                        Aujourd'hui
-                      </Badge>
-                    )}
-                  </CardTitle>
-                  {totalCalories > 0 && (
-                    <div className="text-center">
-                      <Badge variant="outline" className="text-xs">
-                        {totalCalories} cal
-                      </Badge>
-                    </div>
-                  )}
-                </CardHeader>
-
-                <CardContent className="pt-0 space-y-4">
-                  {/* Petit-déjeuner */}
-                  <div className="space-y-2">
-                    <h4 className="text-xs font-medium text-orange-600 uppercase flex items-center gap-1">
-                      <Utensils className="w-3 h-3" />
-                      Petit-déjeuner
-                    </h4>
-                    {plan.petit_dejeuner ? (
-                      <div className="p-3 bg-gradient-to-r from-orange-50 to-yellow-50 border border-orange-200 rounded-lg relative group hover:shadow-md transition-shadow">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => removeDishFromPlan(dateStr, 'petit_dejeuner')}
-                          className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 h-6 w-6 p-0 text-red-500 hover:text-red-700"
-                        >
-                          <X className="w-3 h-3" />
-                        </Button>
-                        <div className="pr-6">
-                          <p className="text-sm font-medium text-gray-900 line-clamp-2 mb-1">
-                            {plan.petit_dejeuner.name}
-                          </p>
-                          <div className="flex items-center justify-between text-xs text-gray-600">
-                            <div className="flex items-center gap-1">
-                              <Clock className="w-3 h-3" />
-                              {plan.petit_dejeuner.cookingTime}min
-                            </div>
-                            <div className="font-medium text-orange-600">
-                              {plan.petit_dejeuner.calories} cal
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <Button
-                        variant="outline"
-                        onClick={() => openMealSelector(dateStr, 'petit_dejeuner')}
-                        className="w-full h-16 border-2 border-dashed border-orange-300 text-orange-600 hover:border-orange-400 hover:bg-orange-50 transition-colors"
-                      >
-                        <Plus className="w-4 h-4 mr-2" />
-                        Ajouter
-                      </Button>
-                    )}
-                  </div>
-
-                  {/* Déjeuner */}
-                  <div className="space-y-2">
-                    <h4 className="text-xs font-medium text-green-600 uppercase flex items-center gap-1">
-                      <ChefHat className="w-3 h-3" />
-                      Déjeuner
-                    </h4>
-                    {plan.dejeuner ? (
-                      <div className="p-3 bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-lg relative group hover:shadow-md transition-shadow">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => removeDishFromPlan(dateStr, 'dejeuner')}
-                          className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 h-6 w-6 p-0 text-red-500 hover:text-red-700"
-                        >
-                          <X className="w-3 h-3" />
-                        </Button>
-                        <div className="pr-6">
-                          <p className="text-sm font-medium text-gray-900 line-clamp-2 mb-1">
-                            {plan.dejeuner.name}
-                          </p>
-                          <div className="flex items-center justify-between text-xs text-gray-600">
-                            <div className="flex items-center gap-1">
-                              <Clock className="w-3 h-3" />
-                              {plan.dejeuner.cookingTime}min
-                            </div>
-                            <div className="font-medium text-green-600">
-                              {plan.dejeuner.calories} cal
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <Button
-                        variant="outline"
-                        onClick={() => openMealSelector(dateStr, 'dejeuner')}
-                        className="w-full h-16 border-2 border-dashed border-green-300 text-green-600 hover:border-green-400 hover:bg-green-50 transition-colors"
-                      >
-                        <Plus className="w-4 h-4 mr-2" />
-                        Ajouter
-                      </Button>
-                    )}
-                  </div>
-
-                  {/* Dîner */}
-                  <div className="space-y-2">
-                    <h4 className="text-xs font-medium text-blue-600 uppercase flex items-center gap-1">
-                      <Utensils className="w-3 h-3" />
-                      Dîner
-                    </h4>
-                    {plan.diner ? (
-                      <div className="p-3 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg relative group hover:shadow-md transition-shadow">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => removeDishFromPlan(dateStr, 'diner')}
-                          className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 h-6 w-6 p-0 text-red-500 hover:text-red-700"
-                        >
-                          <X className="w-3 h-3" />
-                        </Button>
-                        <div className="pr-6">
-                          <p className="text-sm font-medium text-gray-900 line-clamp-2 mb-1">
-                            {plan.diner.name}
-                          </p>
-                          <div className="flex items-center justify-between text-xs text-gray-600">
-                            <div className="flex items-center gap-1">
-                              <Clock className="w-3 h-3" />
-                              {plan.diner.cookingTime}min
-                            </div>
-                            <div className="font-medium text-blue-600">
-                              {plan.diner.calories} cal
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <Button
-                        variant="outline"
-                        onClick={() => openMealSelector(dateStr, 'diner')}
-                        className="w-full h-16 border-2 border-dashed border-blue-300 text-blue-600 hover:border-blue-400 hover:bg-blue-50 transition-colors"
-                      >
-                        <Plus className="w-4 h-4 mr-2" />
-                        Ajouter
-                      </Button>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-
-        {/* Modal de sélection des plats */}
-        <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <ChefHat className="w-5 h-5" />
-                Choisir un plat pour {getMealTypeLabel(selectedMealType)}
-              </DialogTitle>
-            </DialogHeader>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[60vh] overflow-y-auto">
-              {getDishesForMealType(selectedMealType).map((dish) => (
-                <Card
-                  key={dish.id}
-                  className="cursor-pointer hover:shadow-lg transition-all duration-200 hover:scale-105"
-                  onClick={() => addDishToPlan(selectedDate, selectedMealType, dish)}
+    return (
+      <View style={[styles.card, isToday && styles.todayCard]}>
+        <View style={styles.cardHeader}>
+          <Text style={[styles.dayTitle, isToday && styles.todayTitle]}>
+            {formatDisplayDate(day)}
+          </Text>
+          {isToday && <View style={styles.todayBadge}><Text style={styles.badgeText}>Aujourd'hui</Text></View>}
+          {totalCalories > 0 && (
+            <View style={styles.caloriesBadge}>
+              <Text style={styles.badgeText}>{totalCalories} cal</Text>
+            </View>
+          )}
+        </View>
+        <View style={styles.cardContent}>
+          {/* Petit-déjeuner */}
+          <View style={styles.mealSection}>
+            <Text style={styles.mealTitle}>
+              <Ionicons name="restaurant" size={12} color="#F97316" /> Petit-déjeuner
+            </Text>
+            {plan.petit_dejeuner ? (
+              <View style={[styles.mealCard, { backgroundColor: '#FFF7ED' }]}>
+                <TouchableOpacity
+                  style={styles.removeButton}
+                  onPress={() => removeDishFromPlan(dateStr, 'petit_dejeuner')}
                 >
-                  <CardContent className="p-4">
-                    <div className="flex justify-between items-start mb-3">
-                      <div className="flex-1">
-                        <h3 className="font-semibold text-lg mb-1">{dish.name}</h3>
-                        <p className="text-sm text-gray-500 mb-3">Cliquez pour ajouter</p>
+                  <Ionicons name="close" size={16} color="#EF4444" />
+                </TouchableOpacity>
+                <Text style={styles.mealName} numberOfLines={2}>{plan.petit_dejeuner.name}</Text>
+                <View style={styles.mealInfo}>
+                  <View style={styles.infoItem}>
+                    <Ionicons name="time-outline" size={12} color="#6B7280" />
+                    <Text style={styles.infoText}>{plan.petit_dejeuner.cookingTime}min</Text>
+                  </View>
+                  <Text style={[styles.infoText, { color: '#F97316' }]}>{plan.petit_dejeuner.calories} cal</Text>
+                </View>
+              </View>
+            ) : (
+              <TouchableOpacity
+                style={[styles.addButton, { borderColor: '#F97316' }]}
+                onPress={() => openMealSelector(dateStr, 'petit_dejeuner')}
+              >
+                <Ionicons name="add" size={16} color="#F97316" />
+                <Text style={[styles.addButtonText, {mediapackage.json
+{
+  "name": "my-app",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "@react-native-async-storage/async-storage": "^3.1.0",
+    "@react-native-picker/picker": "^2.8.0",
+    "@react-navigation/native": "^6.1.9",
+    "@react-navigation/native-stack": "^6.9.14",
+    "firebase": "^10.12.2",
+    "react": "^18.2.0",
+    "react-native": "^0.74.5",
+    "react-native-safe-area-context": "^4.10.5",
+    "react-native-screens": "^3.31.1",
+    "react-native-toast-message": "^2.2.0",
+    "react-native-vector-icons": "^10.1.0"
+  }
+} 'dejeuner')}>
+                <Ionicons name="add" size={16} color="#22C55E" />
+                <Text style={[styles.addButtonText, { color: '#22C55E' }]}>Ajouter</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+          {/* Dîner */}
+          <View style={styles.mealSection}>
+            <Text style={styles.mealTitle}>
+              <Ionicons name="restaurant" size={12} color="#2563EB" /> Dîner
+            </Text>
+            {plan.diner ? (
+              <View style={[styles.mealCard, { backgroundColor: '#EFF6FF' }]}>
+                <TouchableOpacity
+                  style={styles.removeButton}
+                  onPress={() => removeDishFromPlan(dateStr, 'diner')}
+                >
+                  <Ionicons name="close" size={16} color="#EF4444" />
+                </TouchableOpacity>
+                <Text style={styles.mealName} numberOfLines={2}>{plan.diner.name}</Text>
+                <View style={styles.mealInfo}>
+                  <View style={styles.infoItem}>
+                    <Ionicons name="time-outline" size={12} color="#6B7280" />
+                    <Text style={styles.infoText}>{plan.diner.cookingTime}min</Text>
+                  </View>
+                  <Text style={[styles.infoText, { color: '#2563EB' }]}>{plan.diner.calories} cal</Text>
+                </View>
+              </View>
+            ) : (
+              <TouchableOpacity
+                style={[styles.addButton, { borderColor: '#2563EB' }]}
+                onPress={() => openMealSelector(dateStr, 'diner')}
+              >
+                <Ionicons name="add" size={16} color="#2563EB" />
+                <Text style={[styles.addButtonText, { color: '#2563EB' }]}>Ajouter</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+      </View>
+    );
+  };
 
-                        <div className="grid grid-cols-3 gap-2 text-xs text-gray-600 mb-3">
-                          <div className="flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            {dish.cookingTime}min
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <Users className="w-3 h-3" />
-                            {dish.servings}p
-                          </div>
-                          <div className="font-medium text-green-600">
-                            {dish.calories} cal
-                          </div>
-                        </div>
+  const renderDish = ({ item: dish }: { item: Dish }) => (
+    <TouchableOpacity
+      style={styles.dishCard}
+      onPress={() => addDishToPlan(selectedDate, selectedMealType, dish)}
+    >
+      <View style={styles.dishContent}>
+        <View style={styles.dishInfo}>
+          <Text style={styles.dishName}>{dish.name}</Text>
+          <Text style={styles.dishDescription}>Cliquez pour ajouter</Text>
+          <View style={styles.dishDetails}>
+            <View style={styles.infoItem}>
+              <Ionicons name="time-outline" size={12} color="#6B7280" />
+              <Text style={styles.infoText}>{dish.cookingTime}min</Text>
+            </View>
+            <View style={styles.infoItem}>
+              <Ionicons name="people-outline" size={12} color="#6B7280" />
+              <Text style={styles.infoText}>{dish.servings}p</Text>
+            </View>
+            <Text style={[styles.infoText, { color: '#22C55E' }]}>{dish.calories} cal</Text>
+          </View>
+          <View style={styles.badgeContainer}>
+            {dish.isVegetarian && (
+              <View style={[styles.badge, { borderColor: '#22C55E' }]}>
+                <Text style={[styles.badgeText, { color: '#22C55E' }]}>Végétarien</Text>
+              </View>
+            )}
+            {dish.isHalal && (
+              <View style={[styles.badge, { borderColor: '#2563EB' }]}>
+                <Text style={[styles.badgeText, { color: '#2563EB' }]}>Halal</Text>
+              </View>
+            )}
+            {dish.isGlutenFree && (
+              <View style={[styles.badge, { borderColor: '#F97316' }]}>
+                <Text style={[styles.badgeText, { color: '#F97316' }]}>Sans gluten</Text>
+              </View>
+            )}
+            {dish.isSportFriendly && (
+              <View style={[styles.badge, { borderColor: '#A78BFA' }]}>
+                <Text style={[styles.badgeText, { color: '#A78BFA' }]}>Sport</Text>
+              </View>
+            )}
+          </View>
+        </View>
+        <Ionicons name="restaurant" size={48} color="#D1D5DB" />
+      </View>
+    </TouchableOpacity>
+  );
 
-                        <div className="flex flex-wrap gap-1">
-                          {dish.isVegetarian && (
-                            <Badge variant="outline" className="text-green-600 border-green-200 text-xs">
-                              Végétarien
-                            </Badge>
-                          )}
-                          {dish.isHalal && (
-                            <Badge variant="outline" className="text-blue-600 border-blue-200 text-xs">
-                              Halal
-                            </Badge>
-                          )}
-                          {dish.isGlutenFree && (
-                            <Badge variant="outline" className="text-orange-600 border-orange-200 text-xs">
-                              Sans gluten
-                            </Badge>
-                          )}
-                          {dish.isSportFriendly && (
-                            <Badge variant="outline" className="text-purple-600 border-purple-200 text-xs">
-                              Sport
-                            </Badge>
-                          )}
-                        </div>
-                      </div>
-                      <ChefHat className="w-12 h-12 text-gray-300" />
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </DialogContent>
-        </Dialog>
-      </div>
-    </Layout>
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Programmation des repas 🍽️</Text>
+        <Text style={styles.headerSubtitle}>Planifiez vos repas intelligemment pour la semaine</Text>
+        <View style={styles.headerButtons}>
+          <TouchableOpacity style={styles.aiButton} onPress={generateAISuggestions}>
+            <Ionicons name="sparkles" size={20} color="#FFFFFF" />
+            <Text style={styles.buttonText}>Suggestions IA</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.statsButton}>
+            <Ionicons name="stats-chart" size={20} color="#FFFFFF" />
+            <Text style={styles.buttonText}>Statistiques</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      <View style={styles.weekNavigation}>
+        <TouchableOpacity style={styles.navButton} onPress={previousWeek}>
+          <Ionicons name="chevron-back" size={16} color="#4B5563" />
+          <Text style={styles.navButtonText}>Semaine précédente</Text>
+        </TouchableOpacity>
+        <View style={styles.weekInfo}>
+          <Text style={styles.weekTitle}>Semaine du {formatDisplayDate(weekDays[0])}</Text>
+          <Text style={styles.weekSubtitle}>au {formatDisplayDate(weekDays[6])}</Text>
+        </View>
+        <TouchableOpacity style={styles.navButton} onPress={nextWeek}>
+          <Text style={styles.navButtonText}>Semaine suivante</Text>
+          <Ionicons name="chevron-forward" size={16} color="#4B5563" />
+        </TouchableOpacity>
+      </View>
+
+      <FlatList
+        data={weekDays}
+        renderItem={renderDay}
+        keyExtractor={(item) => formatDate(item)}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.dayList}
+      />
+
+      <Modal visible={isModalOpen} animationType="slide" transparent={true}>
+        <View style={styles.modalContainer}>
+          <ScrollView contentContainerStyle={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Ionicons name="restaurant" size={20} color="#111827" />
+              <Text style={styles.modalTitle}>
+                Choisir un plat pour {getMealTypeLabel(selectedMealType)}
+              </Text>
+            </View>
+            <FlatList
+              data={getDishesForMealType(selectedMealType)}
+              renderItem={renderDish}
+              keyExtractor={(item) => item.id}
+              contentContainerStyle={styles.dishList}
+            />
+          </ScrollView>
+        </View>
+      </Modal>
+    </SafeAreaView>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F3F4F6',
+  },
+  header: {
+    backgroundColor: '#22C55E',
+    padding: 16,
+    borderRadius: 16,
+  },
+  headerTitle: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+    marginBottom: 8,
+  },
+  headerSubtitle: {
+    fontSize: 16,
+    color: '#E5E7EB',
+  },
+  headerButtons: {
+    flexDirection: 'row',
+    marginTop: 16,
+    gap: 12,
+  },
+  aiButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    padding: 12,
+    borderRadius: 8,
+  },
+  statsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+  },
+  buttonText: {
+    fontSize: 16,
+    color: '#FFFFFF',
+    marginLeft: 8,
+  },
+  weekNavigation: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#BFDBFE',
+    borderRadius: 8,
+    margin: 16,
+  },
+  navButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 8,
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    borderRadius: 8,
+  },
+  navButtonText: {
+    fontSize: 16,
+    color: '#4B5563',
+    marginHorizontal: 8,
+  },
+  weekInfo: {
+    alignItems: 'center',
+  },
+  weekTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#111827',
+  },
+  weekSubtitle: {
+    fontSize: 14,
+    color: '#6B7280',
+  },
+  dayList: {
+    padding: 16,
+  },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    marginRight: 16,
+    width: 250,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+      },
+      android: {
+        elevation: 2,
+      },
+    }),
+  },
+  todayCard: {
+    borderWidth: 2,
+    borderColor: '#22C55E',
+  },
+  cardHeader: {
+    padding: 16,
+    paddingBottom: 8,
+  },
+  dayTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#374151',
+    textAlign: 'center',
+  },
+  todayTitle: {
+    color: '#22C55E',
+  },
+  todayBadge: {
+    backgroundColor: '#22C55E',
+    borderRadius: 12,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    marginTop: 4,
+    alignSelf: 'center',
+  },
+  caloriesBadge: {
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    borderRadius: 12,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    marginTop: 4,
+    alignSelf: 'center',
+  },
+  badgeText: {
+    fontSize: 12,
+    color: '#FFFFFF',
+  },
+  cardContent: {
+    padding: 16,
+    paddingTop: 0,
+  },
+  mealSection: {
+    marginBottom: 16,
+  },
+  mealTitle: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#F97316',
+    textTransform: 'uppercase',
+    marginBottom: 8,
+  },
+  mealCard: {
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#F97316',
+    position: 'relative',
+  },
+  removeButton: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+  },
+  mealName: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#111827',
+    marginRight: 24,
+  },
+  mealInfo: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  infoItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  infoText: {
+    fontSize: 12,
+    color: '#6B7280',
+    marginLeft: 4,
+  },
+  addButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 16,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderRadius: 8,
+  },
+  addButtonText: {
+    fontSize: 14,
+    marginLeft: 8,
+  },
+  modalContainer: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+  },
+  modalContent: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    margin: 16,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#111827',
+    marginLeft: 8,
+  },
+  dishList: {
+    paddingBottom: 16,
+  },
+  dishCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 16,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+      },
+      android: {
+        elevation: 2,
+      },
+    }),
+  },
+  dishContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  dishInfo: {
+    flex: 1,
+    marginRight: 16,
+  },
+  dishName: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#111827',
+    marginBottom: 4,
+  },
+  dishDescription: {
+    fontSize: 14,
+    color: '#6B7280',
+    marginBottom: 12,
+  },
+  dishDetails: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginBottom: 12,
+  },
+  badgeContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  badge: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    marginRight: 8,
+    marginBottom: 8,
+  },
+  badgeText: {
+    fontSize: 12,
+    color: '#374151',
+  },
+});
 
 export default Programmation;

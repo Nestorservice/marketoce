@@ -1,27 +1,109 @@
-import * as React from "react"
-import * as HoverCardPrimitive from "@radix-ui/react-hover-card"
+import * as React from 'react';
+import {
+  View,
+  TouchableOpacity,
+  TouchableOpacityProps,
+  ViewProps,
+  StyleSheet,
+  Animated,
+  Pressable,
+  Dimensions,
+} from 'react-native';
 
-import { cn } from "@/lib/utils"
+const cn = (...args: any[]) => Object.assign({}, ...args);
 
-const HoverCard = HoverCardPrimitive.Root
+const HoverCard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [isVisible, setVisible] = React.useState(false);
+  return (
+    <HoverCardContext.Provider value={{ isVisible, setVisible }}>
+      {children}
+    </HoverCardContext.Provider>
+  );
+};
 
-const HoverCardTrigger = HoverCardPrimitive.Trigger
+interface HoverCardContextType {
+  isVisible: boolean;
+  setVisible: (visible: boolean) => void;
+}
+const HoverCardContext = React.createContext<HoverCardContextType>({
+  isVisible: false,
+  setVisible: () => {},
+});
 
-const HoverCardContent = React.forwardRef<
-  React.ElementRef<typeof HoverCardPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof HoverCardPrimitive.Content>
->(({ className, align = "center", sideOffset = 4, ...props }, ref) => (
-  <HoverCardPrimitive.Content
-    ref={ref}
-    align={align}
-    sideOffset={sideOffset}
-    className={cn(
-      "z-50 w-64 rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-      className
-    )}
-    {...props}
-  />
-))
-HoverCardContent.displayName = HoverCardPrimitive.Content.displayName
+const HoverCardTrigger = React.forwardRef<TouchableOpacity, TouchableOpacityProps>(
+  ({ onPress, children, ...props }, ref) => {
+    const { setVisible } = React.useContext(HoverCardContext);
+    return (
+      <TouchableOpacity
+        ref={ref}
+        onLongPress={() => setVisible(true)}
+        activeOpacity={0.7}
+        {...props}
+      >
+        {children}
+      </TouchableOpacity>
+    );
+  }
+);
+HoverCardTrigger.displayName = 'HoverCardTrigger';
 
-export { HoverCard, HoverCardTrigger, HoverCardContent }
+interface HoverCardContentProps extends ViewProps {
+  align?: 'center' | 'start' | 'end';
+  sideOffset?: number;
+}
+
+const HoverCardContent = React.forwardRef<View, HoverCardContentProps>(
+  ({ style, children, align = 'center', sideOffset = 4, ...props }, ref) => {
+    const { isVisible, setVisible } = React.useContext(HoverCardContext);
+    const fadeAnim = React.useRef(new Animated.Value(0)).current;
+
+    React.useEffect(() => {
+      Animated.timing(fadeAnim, {
+        toValue: isVisible ? 1 : 0,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    }, [isVisible, fadeAnim]);
+
+    if (!isVisible) return null;
+
+    const alignStyles = {
+      start: { left: 0 },
+      center: { left: Dimensions.get('window').width / 2 - 128 },
+      end: { right: 0 },
+    };
+
+    return (
+      <Animated.View
+        ref={ref}
+        style={[styles.content, { opacity: fadeAnim, marginTop: sideOffset }, alignStyles[align], style]}
+        {...props}
+      >
+        <Pressable onPress={() => setVisible(false)}>
+          {children}
+        </Pressable>
+      </Animated.View>
+    );
+  }
+);
+HoverCardContent.displayName = 'HoverCardContent';
+
+const styles = StyleSheet.create({
+  content: {
+    width: 256,
+    padding: 16,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    borderRadius: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5,
+    position: 'absolute',
+    zIndex: 50,
+  },
+});
+
+export { HoverCard, HoverCardTrigger, HoverCardContent };

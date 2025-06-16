@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import Layout from '../components/Layout';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
@@ -14,154 +15,145 @@ import {
   Clock,
   Users,
   CheckCircle2,
-  Trash2
-} from 'lucide-react';
-import { toast } from 'sonner';
-
-// Importe les fonctions Firebase depuis votre fichier de service
+  Trash2,
+} from 'lucide-react-native';
+import { toast } from '../components/ui/use-toast';
 import { db, collection, addDoc, doc, updateDoc, deleteDoc, onSnapshot } from '../services/firebase';
 
-interface ShoppingItem {
-  id: string;
-  name: string;
-  quantity: number;
-  unit: string;
-  category: string;
-  estimatedPrice: number;
-  purchased: boolean;
-}
+const ListeDeCourses = () => {
+  const [shoppingLists, setShoppingLists] = useState([]);
 
-interface ShoppingList {
-  id: string;
-  name: string;
-  startDate: string;
-  endDate: string;
-  householdSize: number;
-  estimatedBudget: number;
-  estimatedTime: number;
-  items: ShoppingItem[]; // This must always be an array
-}
-
-const ListeDeCourses: React.FC = () => {
-  const [shoppingLists, setShoppingLists] = useState<ShoppingList[]>([]);
-
-  // Référence à la collection 'shoppingLists' dans Firestore
   const shoppingListsCollectionRef = collection(db, 'shoppingLists');
 
-  // --- Chargement des listes de courses depuis Firestore (avec listener temps réel) ---
   useEffect(() => {
-    // Utilise onSnapshot pour écouter les changements en temps réel
-    const unsubscribe = onSnapshot(shoppingListsCollectionRef, (snapshot) => {
-      const fetchedLists: ShoppingList[] = snapshot.docs.map(doc => {
-        const data = doc.data();
-        return {
-          id: doc.id,
-          name: data.name || 'Nom Inconnu', // Provide default values for safety
-          startDate: data.startDate || '',
-          endDate: data.endDate || '',
-          householdSize: data.householdSize || 0,
-          estimatedBudget: data.estimatedBudget || 0,
-          estimatedTime: data.estimatedTime || 0,
-          // *** THE FIX IS HERE ***
-          // Ensure 'items' is always an array, defaulting to an empty array if not present or not an array
-          items: Array.isArray(data.items) ? data.items as ShoppingItem[] : [],
-        };
-      });
-      setShoppingLists(fetchedLists);
-    }, (error) => {
-      console.error("Erreur lors du chargement des listes de courses :", error);
-      toast.error('Impossible de charger les listes de courses. Vérifiez vos permissions Firestore.');
-    });
+    const unsubscribe = onSnapshot(
+      shoppingListsCollectionRef,
+      (snapshot) => {
+        const fetchedLists = snapshot.docs.map((doc) => {
+          const data = doc.data();
+          return {
+            id: doc.id,
+            name: data.name || 'Unknown Name',
+            startDate: data.startDate || '',
+            endDate: data.endDate || '',
+            householdSize: data.householdSize || 0,
+            estimatedBudget: data.estimatedBudget || 0,
+            estimatedTime: data.estimatedTime || 0,
+            items: Array.isArray(data.items) ? data.items : [],
+          };
+        });
+        setShoppingLists(fetchedLists);
+      },
+      (error) => {
+        console.error('Error loading shopping lists:', error);
+        toast({
+          title: 'Error',
+          description: 'Unable to load shopping lists. Check Firestore permissions.',
+        });
+      }
+    );
 
-    // Nettoyage de l'abonnement lors du démontage du composant
     return () => unsubscribe();
-  }, []); // Exécuté une seule fois au montage du composant
+  }, []);
 
-  // --- Fonctions de manipulation des données avec Firebase ---
-
-  // Générer une nouvelle liste de courses (simulée)
   const generateSmartShoppingList = async () => {
-    toast.info('Génération d\'une nouvelle liste de courses...');
+    toast({
+      title: 'Info',
+      description: 'Generating a new shopping list...',
+    });
     try {
-      const newId = Date.now().toString(); // Génère un ID unique pour le nouvel élément
+      const newId = Date.now().toString();
       const currentDate = new Date().toISOString().split('T')[0];
       const futureDate = new Date();
-      futureDate.setDate(futureDate.getDate() + 7); // 7 jours plus tard
+      futureDate.setDate(futureDate.getDate() + 7);
       const futureDateStr = futureDate.toISOString().split('T')[0];
 
-      const newShoppingList: Omit<ShoppingList, 'id'> = {
-        name: `Liste Générée - ${currentDate}`,
+      const newShoppingList = {
+        name: `Generated List - ${currentDate}`,
         startDate: currentDate,
         endDate: futureDateStr,
         householdSize: 3,
-        estimatedBudget: 100.00,
+        estimatedBudget: 100.0,
         estimatedTime: 50,
         items: [
-          { id: `${newId}-item1`, name: 'Pommes', quantity: 1, unit: 'kg', category: 'Fruits & Légumes', estimatedPrice: 3.50, purchased: false },
-          { id: `${newId}-item2`, name: 'Pains', quantity: 2, unit: 'unité', category: 'Boulangerie', estimatedPrice: 2.00, purchased: false },
-          { id: `${newId}-item3`, name: 'Fromage', quantity: 200, unit: 'g', category: 'Produits Laitiers', estimatedPrice: 4.80, purchased: false },
+          { id: `${newId}-item1`, name: 'Apples', quantity: 1, unit: 'kg', category: 'Fruits & Vegetables', estimatedPrice: 3.5, purchased: false },
+          { id: `${newId}-item2`, name: 'Bread', quantity: 2, unit: 'unit', category: 'Bakery', estimatedPrice: 2.0, purchased: false },
+          { id: `${newId}-item3`, name: 'Cheese', quantity: 200, unit: 'g', category: 'Dairy', estimatedPrice: 4.8, purchased: false },
         ],
       };
 
-      // Ajoute la nouvelle liste à Firestore
       await addDoc(shoppingListsCollectionRef, newShoppingList);
-      toast.success('Nouvelle liste de courses générée et ajoutée!');
+      toast({
+        title: 'Success',
+        description: 'New shopping list generated and added!',
+      });
     } catch (error) {
-      console.error("Erreur lors de la génération de la liste :", error);
-      toast.error('Erreur lors de la génération de la liste.');
+      console.error('Error generating list:', error);
+      toast({
+        title: 'Error',
+        description: 'Error generating the list.',
+      });
     }
   };
 
-  // Supprimer une liste de courses
-  const deleteShoppingList = async (listId: string) => {
+  const deleteShoppingList = async (listId) => {
     try {
       await deleteDoc(doc(db, 'shoppingLists', listId));
-      toast.success('Liste de courses supprimée!');
+      toast({
+        title: 'Success',
+        description: 'Shopping list deleted!',
+      });
     } catch (error) {
-      console.error("Erreur lors de la suppression de la liste :", error);
-      toast.error('Erreur lors de la suppression de la liste.');
+      console.error('Error deleting list:', error);
+      toast({
+        title: 'Error',
+        description: 'Error deleting the list.',
+      });
     }
   };
 
-  // Basculer l'état 'acheté' d'un article
-  const toggleItemPurchased = async (listId: string, itemId: string) => {
+  const toggleItemPurchased = async (listId, itemId) => {
     try {
-      const listToUpdate = shoppingLists.find(list => list.id === listId);
+      const listToUpdate = shoppingLists.find((list) => list.id === listId);
 
-      if (listToUpdate && Array.isArray(listToUpdate.items)) { // Added Array.isArray check here too for safety
-        const updatedItems = listToUpdate.items.map(item =>
-          item.id === itemId
-            ? { ...item, purchased: !item.purchased }
-            : item
+      if (listToUpdate && Array.isArray(listToUpdate.items)) {
+        const updatedItems = listToUpdate.items.map((item) =>
+          item.id === itemId ? { ...item, purchased: !item.purchased } : item
         );
 
-        // Met à jour le document Firestore avec le tableau d'éléments modifié
         await updateDoc(doc(db, 'shoppingLists', listId), { items: updatedItems });
-        toast.success('Article mis à jour!');
+        toast({
+          title: 'Success',
+          description: 'Item updated!',
+        });
       } else {
-        console.warn(`Liste ou articles introuvables pour listId: ${listId}`);
-        toast.error("Liste ou articles introuvables pour la mise à jour.");
+        console.warn(`List or items not found for listId: ${listId}`);
+        toast({
+          title: 'Error',
+          description: 'List or items not found for update.',
+        });
       }
     } catch (error) {
-      console.error("Erreur lors de la mise à jour de l'article :", error);
-      toast.error("Erreur lors de la mise à jour de l'article.");
+      console.error('Error updating item:', error);
+      toast({
+        title: 'Error',
+        description: 'Error updating the item.',
+      });
     }
   };
 
-
-  // --- Fonctions utilitaires existantes ---
-
-  const exportToPDF = (list: ShoppingList) => {
-    toast.info('Exportation en PDF...');
-    // Logique d'exportation PDF ici (peut nécessiter une bibliothèque externe ou une fonction Cloud)
+  const exportToPDF = (list) => {
+    toast({
+      title: 'Info',
+      description: 'Exporting to PDF...',
+    });
   };
 
-  const groupItemsByCategory = (items: ShoppingItem[]) => {
-    // Ensure items is an array before reducing
+  const groupItemsByCategory = (items) => {
     if (!Array.isArray(items)) {
       return {};
     }
-    return items.reduce((acc: { [key: string]: ShoppingItem[] }, item) => {
+    return items.reduce((acc, item) => {
       if (!acc[item.category]) {
         acc[item.category] = [];
       }
@@ -172,224 +164,478 @@ const ListeDeCourses: React.FC = () => {
 
   return (
     <Layout>
-      <div className="space-y-6">
+      <ScrollView style={styles.container}>
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Liste de courses</h1>
-            <p className="text-gray-600">Gérez vos courses intelligemment</p>
-          </div>
-
-          <Button onClick={generateSmartShoppingList} className="bg-green-600 hover:bg-green-700">
-            <Plus className="w-5 h-5 mr-2" />
-            Générer nouvelle liste
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.headerTitle}>Shopping Lists</Text>
+            <Text style={styles.headerSubtitle}>Manage your shopping smartly</Text>
+          </View>
+          <Button onPress={generateSmartShoppingList} style={styles.generateButton}>
+            <Plus size={20} color="#ffffff" style={styles.icon} />
+            <Text style={styles.buttonText}>Generate New List</Text>
           </Button>
-        </div>
+        </View>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center">
-                <ShoppingCart className="w-8 h-8 text-blue-600" />
-                <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-600">Listes actives</p>
-                  <p className="text-2xl font-bold text-gray-900">{shoppingLists.length}</p>
-                </div>
-              </div>
+        <View style={styles.statsContainer}>
+          <Card style={styles.statCard}>
+            <CardContent style={styles.statContent}>
+              <ShoppingCart size={32} color="#3b82f6" />
+              <View style={styles.statText}>
+                <Text style={styles.statLabel}>Active Lists</Text>
+                <Text style={styles.statValue}>{shoppingLists.length}</Text>
+              </View>
             </CardContent>
           </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center">
-                <Package className="w-8 h-8 text-green-600" />
-                <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-600">Articles totaux</p>
-                  <p className="text-2xl font-bold text-gray-900">
-                    {shoppingLists.reduce((total, list) => total + (Array.isArray(list.items) ? list.items.length : 0), 0)}
-                  </p>
-                </div>
-              </div>
+          <Card style={styles.statCard}>
+            <CardContent style={styles.statContent}>
+              <Package size={32} color="#22c55e" />
+              <View style={styles.statText}>
+                <Text style={styles.statLabel}>Total Items</Text>
+                <Text style={styles.statValue}>
+                  {shoppingLists.reduce((total, list) => total + (Array.isArray(list.items) ? list.items.length : 0), 0)}
+                </Text>
+              </View>
             </CardContent>
           </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center">
-                <CheckCircle2 className="w-8 h-8 text-purple-600" />
-                <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-600">Terminés</p>
-                  <p className="text-2xl font-bold text-gray-900">
-                    {shoppingLists.reduce((total, list) =>
-                      // *** THE FIX IS HERE ***
-                      total + (Array.isArray(list.items) ? list.items.filter(item => item.purchased).length : 0), 0
-                    )}
-                  </p>
-                </div>
-              </div>
+          <Card style={styles.statCard}>
+            <CardContent style={styles.statContent}>
+              <CheckCircle2 size={32} color="#9333ea" />
+              <View style={styles.statText}>
+                <Text style={styles.statLabel}>Completed</Text>
+                <Text style={styles.statValue}>
+                  {shoppingLists.reduce(
+                    (total, list) => total + (Array.isArray(list.items) ? list.items.filter((item) => item.purchased).length : 0),
+                    0
+                  )}
+                </Text>
+              </View>
             </CardContent>
           </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center">
-                <DollarSign className="w-8 h-8 text-orange-600" />
-                <div className="ml-4">
-                  <p className="text-sm font-medium text-gray-600">Budget estimé</p>
-                  <p className="text-2xl font-bold text-gray-900">
-                    {shoppingLists.reduce((total, list) => total + list.estimatedBudget, 0).toFixed(2)}€
-                  </p>
-                </div>
-              </div>
+          <Card style={styles.statCard}>
+            <CardContent style={styles.statContent}>
+              <DollarSign size={32} color="#f97316" />
+              <View style={styles.statText}>
+                <Text style={styles.statLabel}>Estimated Budget</Text>
+                <Text style={styles.statValue}>
+                  {shoppingLists.reduce((total, list) => total + list.estimatedBudget, 0).toFixed(2)}€
+                </Text>
+              </View>
             </CardContent>
           </Card>
-        </div>
+        </View>
 
         {/* Shopping Lists */}
-        <div className="space-y-6">
+        <View style={styles.listsContainer}>
           {shoppingLists.map((list) => {
-            // *** THE FIX IS HERE ***
-            // Ensure list.items is an array before using it
             const itemsToDisplay = Array.isArray(list.items) ? list.items : [];
-            const purchasedItemsCount = itemsToDisplay.filter(item => item.purchased).length;
-
-            const progress = itemsToDisplay.length > 0
-              ? (purchasedItemsCount / itemsToDisplay.length) * 100
-              : 0;
+            const purchasedItemsCount = itemsToDisplay.filter((item) => item.purchased).length;
+            const progress = itemsToDisplay.length > 0 ? (purchasedItemsCount / itemsToDisplay.length) * 100 : 0;
 
             return (
-              <Card key={list.id} className="overflow-hidden">
-                <CardHeader className="bg-gradient-to-r from-blue-50 to-purple-50">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <CardTitle className="flex items-center gap-2">
-                        <ShoppingCart className="w-5 h-5" />
-                        {list.name}
+              <Card key={list.id} style={styles.listCard}>
+                <CardHeader style={styles.listHeader}>
+                  <View style={styles.headerContent}>
+                    <View>
+                      <CardTitle style={styles.listTitle}>
+                        <ShoppingCart size={20} color="#374151" style={styles.icon} />
+                        <Text>{list.name}</Text>
                       </CardTitle>
-                      <div className="flex items-center gap-4 mt-2 text-sm text-gray-600">
-                        <div className="flex items-center gap-1">
-                          <Calendar className="w-4 h-4" />
-                          Du {list.startDate} au {list.endDate}
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Users className="w-4 h-4" />
-                          {list.householdSize} personne{list.householdSize > 1 ? 's' : ''}
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Clock className="w-4 h-4" />
-                          {list.estimatedTime} min
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="text-green-600">
-                        {list.estimatedBudget}€
+                      <View style={styles.listMeta}>
+                        <View style={styles.metaItem}>
+                          <Calendar size={16} color="#6b7280" />
+                          <Text style={styles.metaText}>
+                            From {list.startDate} to {list.endDate}
+                          </Text>
+                        </View>
+                        <View style={styles.metaItem}>
+                          <Users size={16} color="#6b7280" />
+                          <Text style={styles.metaText}>
+                            {list.householdSize} person{list.householdSize > 1 ? 's' : ''}
+                          </Text>
+                        </View>
+                        <View style={styles.metaItem}>
+                          <Clock size={16} color="#6b7280" />
+                          <Text style={styles.metaText}>{list.estimatedTime} min</Text>
+                        </View>
+                      </View>
+                    </View>
+                    <View style={styles.headerActions}>
+                      <Badge style={styles.budgetBadge}>
+                        <Text style={styles.budgetText}>{list.estimatedBudget}€</Text>
                       </Badge>
                       <Button
                         variant="outline"
-                        size="sm"
-                        onClick={() => exportToPDF(list)}
+                        onPress={() => exportToPDF(list)}
+                        style={styles.pdfButton}
                       >
-                        <Download className="w-4 h-4 mr-1" />
-                        PDF
+                        <Download size={16} color="#374151" style={styles.icon} />
+                        <Text style={styles.buttonText}>PDF</Text>
                       </Button>
                       <Button
                         variant="destructive"
-                        size="sm"
-                        onClick={() => deleteShoppingList(list.id)}
+                        onPress={() => deleteShoppingList(list.id)}
+                        style={styles.deleteButton}
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 size={16} color="#ffffff" />
                       </Button>
-                    </div>
-                  </div>
-
-                  {/* Progress Bar */}
-                  <div className="mt-4">
-                    <div className="flex justify-between text-sm text-gray-600 mb-1">
-                      <span>Progression</span>
-                      <span>{Math.round(progress)}%</span>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
-                      <div
-                        className="bg-green-600 h-2 rounded-full transition-all duration-300"
-                        style={{ width: `${progress}%` }}
-                      ></div>
-                    </div>
-                  </div>
+                    </View>
+                  </View>
+                  <View style={styles.progressContainer}>
+                    <View style={styles.progressHeader}>
+                      <Text style={styles.progressLabel}>Progress</Text>
+                      <Text style={styles.progressValue}>{Math.round(progress)}%</Text>
+                    </View>
+                    <View style={styles.progressBar}>
+                      <View style={[styles.progressFill, { width: `${progress}%` }]} />
+                    </View>
+                  </View>
                 </CardHeader>
-
-                <CardContent className="p-6">
-                  {/* Items by Category */}
+                <CardContent style={styles.listContent}>
                   {Object.entries(groupItemsByCategory(itemsToDisplay)).map(([category, items]) => (
-                    <div key={category} className="mb-6 last:mb-0">
-                      <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                        <Package className="w-4 h-4" />
-                        {category}
-                        <Badge variant="secondary" className="text-xs">
-                          {items.length}
+                    <View key={category} style={styles.categoryContainer}>
+                      <View style={styles.categoryHeader}>
+                        <Package size={16} color="#374151" />
+                        <Text style={styles.categoryTitle}>{category}</Text>
+                        <Badge style={styles.categoryBadge}>
+                          <Text style={styles.badgeText}>{items.length}</Text>
                         </Badge>
-                      </h3>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                      </View>
+                      <View style={styles.itemsGrid}>
                         {items.map((item) => (
-                          <div
+                          <View
                             key={item.id}
-                            className={`flex items-center space-x-3 p-3 rounded-lg border transition-colors ${
-                              item.purchased
-                                ? 'bg-green-50 border-green-200'
-                                : 'bg-white border-gray-200 hover:bg-gray-50'
-                            }`}
+                            style={[
+                              styles.itemContainer,
+                              item.purchased ? styles.itemPurchased : styles.itemNotPurchased,
+                            ]}
                           >
                             <Checkbox
                               checked={item.purchased}
                               onCheckedChange={() => toggleItemPurchased(list.id, item.id)}
                             />
-
-                            <div className="flex-grow">
-                              <p className={`font-medium ${
-                                item.purchased ? 'line-through text-gray-500' : 'text-gray-900'
-                              }`}>
+                            <View style={styles.itemDetails}>
+                              <Text
+                                style={[
+                                  styles.itemName,
+                                  item.purchased && styles.itemNamePurchased,
+                                ]}
+                              >
                                 {item.name}
-                              </p>
-                              <div className="flex items-center justify-between text-sm text-gray-500">
-                                <span>{item.quantity} {item.unit}</span>
-                                <span className="font-medium">{item.estimatedPrice}€</span>
-                              </div>
-                            </div>
-                          </div>
+                              </Text>
+                              <View style={styles.itemMeta}>
+                                <Text style={styles.itemQuantity}>
+                                  {item.quantity} {item.unit}
+                                </Text>
+                                <Text style={styles.itemPrice}>{item.estimatedPrice}€</Text>
+                              </View>
+                            </View>
+                          </View>
                         ))}
-                      </div>
-                    </div>
+                      </View>
+                    </View>
                   ))}
                 </CardContent>
               </Card>
             );
           })}
-        </div>
+        </View>
 
         {/* Empty State */}
         {shoppingLists.length === 0 && (
-          <Card>
-            <CardContent className="text-center py-12">
-              <ShoppingCart className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Aucune liste de courses
-              </h3>
-              <p className="text-gray-600 mb-6">
-                Commencez par créer votre première liste de courses intelligente
-              </p>
-              <Button onClick={generateSmartShoppingList}>
-                <Plus className="w-5 h-5 mr-2" />
-                Créer ma première liste
+          <Card style={styles.emptyCard}>
+            <CardContent style={styles.emptyContent}>
+              <ShoppingCart size={64} color="#9ca3af" />
+              <Text style={styles.emptyTitle}>No Shopping Lists</Text>
+              <Text style={styles.emptyDescription}>
+                Start by creating your first smart shopping list
+              </Text>
+              <Button onPress={generateSmartShoppingList} style={styles.createButton}>
+                <Plus size={20} color="#ffffff" style={styles.icon} />
+                <Text style={styles.buttonText}>Create My First List</Text>
               </Button>
             </CardContent>
           </Card>
         )}
-      </div>
+      </ScrollView>
     </Layout>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    padding: 16,
+  },
+  header: {
+    flexDirection: 'column',
+    gap: 16,
+    marginBottom: 24,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#111827',
+  },
+  headerSubtitle: {
+    fontSize: 16,
+    color: '#6b7280',
+  },
+  generateButton: {
+    backgroundColor: '#16a34a',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  buttonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+    marginLeft: 8,
+  },
+  icon: {
+    marginRight: 8,
+  },
+  statsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 16,
+    marginBottom: 24,
+  },
+  statCard: {
+    flex: 1,
+    minWidth: '45%',
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#f3f4f6',
+  },
+  statContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 24,
+  },
+  statText: {
+    marginLeft: 16,
+  },
+  statLabel: {
+    fontSize: 14,
+    color: '#6b7280',
+    fontWeight: '500',
+  },
+  statValue: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#111827',
+  },
+  listsContainer: {
+    gap: 24,
+  },
+  listCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#f3f4f6',
+    overflow: 'hidden',
+  },
+  listHeader: {
+    backgroundColor: '#f0f9ff',
+    padding: 24,
+  },
+  headerContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  listTitle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#111827',
+  },
+  listMeta: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 16,
+    marginTop: 8,
+  },
+  metaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  metaText: {
+    fontSize: 14,
+    color: '#6b7280',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  budgetBadge: {
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: '#16a34a',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  budgetText: {
+    fontSize: 14,
+    color: '#16a34a',
+    fontWeight: '500',
+  },
+  pdfButton: {
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  deleteButton: {
+    backgroundColor: '#ef4444',
+    padding: 8,
+    borderRadius: 8,
+  },
+  progressContainer: {
+    marginTop: 16,
+  },
+  progressHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  progressLabel: {
+    fontSize: 14,
+    color: '#6b7280',
+  },
+  progressValue: {
+    fontSize: 14,
+    color: '#6b7280',
+  },
+  progressBar: {
+    width: '100%',
+    height: 8,
+    backgroundColor: '#e5e7eb',
+    borderRadius: 4,
+  },
+  progressFill: {
+    height: 8,
+    backgroundColor: '#16a34a',
+    borderRadius: 4,
+  },
+  listContent: {
+    padding: 24,
+  },
+  categoryContainer: {
+    marginBottom: 24,
+  },
+  categoryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
+  categoryTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#111827',
+  },
+  categoryBadge: {
+    backgroundColor: '#e5e7eb',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 12,
+  },
+  badgeText: {
+    fontSize: 12,
+    color: '#374151',
+  },
+  itemsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  itemContainer: {
+    flex: 1,
+    minWidth: '45%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    gap: 12,
+  },
+  itemPurchased: {
+    backgroundColor: '#f0fdf4',
+    borderColor: '#bbf7d0',
+  },
+  itemNotPurchased: {
+    backgroundColor: '#ffffff',
+    borderColor: '#e5e7eb',
+  },
+  itemDetails: {
+    flex: 1,
+  },
+  itemName: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: '#111827',
+  },
+  itemNamePurchased: {
+    textDecorationLine: 'line-through',
+    color: '#6b7280',
+  },
+  itemMeta: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  itemQuantity: {
+    fontSize: 14,
+    color: '#6b7280',
+  },
+  itemPrice: {
+    fontSize: 14,
+    color: '#6b7280',
+    fontWeight: '500',
+  },
+  emptyCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#f3f4f6',
+  },
+  emptyContent: {
+    alignItems: 'center',
+    paddingVertical: 48,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#111827',
+    marginVertical: 16,
+  },
+  emptyDescription: {
+    fontSize: 16,
+    color: '#6b7280',
+    marginBottom: 24,
+  },
+  createButton: {
+    backgroundColor: '#16a34a',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+});
 
 export default ListeDeCourses;

@@ -1,10 +1,32 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ChefHat, Eye, EyeOff, LogIn } from 'lucide-react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  Alert,
+  ActivityIndicator,
+  SafeAreaView,
+  Platform,
+} from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Ionicons } from '@expo/vector-icons'; // Alternative : react-native-vector-icons/Ionicons
+import Toast from 'react-native-toast-message';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
-import LanguageSelector from '../components/LanguageSelector';
-import { toast } from 'sonner';
+import LanguageSelector from '../components/LanguageSelector'; // À convertir séparément
+
+// Définir les types pour la navigation
+type RootStackParamList = {
+  Home: undefined;
+  Register: undefined;
+  Setup: undefined;
+  Admin: undefined;
+};
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 const Login: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -14,10 +36,9 @@ const Login: React.FC = () => {
 
   const { login, user } = useAuth();
   const { t } = useLanguage();
-  const navigate = useNavigate();
+  const navigation = useNavigation<NavigationProp>();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     setLoading(true);
 
     try {
@@ -25,163 +46,314 @@ const Login: React.FC = () => {
 
       // Vérification spéciale pour admin
       if (email === 'admin@demo.com' && password === 'password') {
-        toast.success('Connexion admin réussie !');
+        Toast.show({
+          type: 'success',
+          text1: 'Connexion admin réussie !',
+        });
         console.log('Admin identifié. Redirection vers /admin...');
         setTimeout(() => {
-          navigate('/admin', { replace: true });
+          navigation.replace('Admin');
         }, 100);
         return;
       }
 
       // Connexion normale
       await login(email, password);
-      toast.success('Connexion réussie !');
+      Toast.show({
+        type: 'success',
+        text1: 'Connexion réussie !',
+      });
       console.log('Utilisateur connecté. Redirection vers /setup...');
       setTimeout(() => {
-        navigate('/setup', { replace: true });
+        navigation.replace('Setup');
       }, 100);
     } catch (error) {
       console.error('Erreur lors de la connexion :', error);
-      toast.error(t('auth.loginError') || 'Erreur lors de la connexion. Veuillez vérifier vos identifiants.');
+      Toast.show({
+        type: 'error',
+        text1: t('auth.loginError') || 'Erreur lors de la connexion. Veuillez vérifier vos identifiants.',
+      });
       setEmail('');
       setPassword('');
       setLoading(false);
     }
   };
 
-  // Fallback navigation si utilisateur connecté mais échec redirection
+  // Fallback navigation si utilisateur connecté
   useEffect(() => {
-    if (user && !loading && window.location.pathname !== '/setup') {
+    if (user && !loading) {
       const timer = setTimeout(() => {
-        if (window.location.pathname !== '/setup') {
-          window.location.href = '/setup';
-        }
+        navigation.replace('Setup');
       }, 1000);
       return () => clearTimeout(timer);
     }
-  }, [user, loading]);
+  }, [user, loading, navigation]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white-50 flex items-center justify-center px-4 sm:px-6 lg:px-8">
-      <div className="absolute top-6 right-6">
+    <SafeAreaView style={styles.container}>
+      <View style={styles.languageSelector}>
         <LanguageSelector />
-      </div>
+      </View>
 
-      <div className="max-w-md w-full space-y-8">
+      <View style={styles.formContainer}>
         {/* Header */}
-        <div className="text-center">
-          <Link to="/" className="inline-flex items-center space-x-3 mb-8">
-            <div className="w-12 h-12 bg-gradient-to-r from-green-500 to-green-600 rounded-xl flex items-center justify-center shadow-lg">
-              <ChefHat className="w-7 h-7 text-white" />
-            </div>
-            <span className="text-2xl font-bold bg-gradient-to-r from-green-600 to-green-700 bg-clip-text text-transparent">
-              SmartMeal
-            </span>
-          </Link>
+        <TouchableOpacity
+          onPress={() => navigation.navigate('Home')}
+          style={styles.headerContainer}
+        >
+          <View style={styles.logoContainer}>
+            <Ionicons name="restaurant" size={28} color="#FFFFFF" />
+          </View>
+          <Text style={styles.appName}>SmartMeal</Text>
+        </TouchableOpacity>
 
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            {t('auth.loginTitle')}
-          </h1>
-          <p className="text-gray-600">
-            Bienvenue de retour ! Connectez-vous à votre compte.
-          </p>
-        </div>
+        <Text style={styles.title}>{t('auth.loginTitle')}</Text>
+        <Text style={styles.subtitle}>Bienvenue de retour ! Connectez-vous à votre compte.</Text>
 
         {/* Demo credentials */}
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-          <h3 className="text-sm font-semibold text-blue-800 mb-2">🧪 Comptes de démonstration :</h3>
-          <div className="text-xs text-blue-700 space-y-1">
-            <div><strong>Client :</strong> client@demo.com / password</div>
-          </div>
-        </div>
+        <View style={styles.demoContainer}>
+          <Text style={styles.demoTitle}>🧪 Comptes de démonstration :</Text>
+          <Text style={styles.demoText}>Client : client@demo.com / password</Text>
+        </View>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="mt-8 space-y-6">
-          <div className="space-y-4">
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-                {t('auth.email')}
-              </label>
-              <input
-                id="email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors bg-white"
-                placeholder="votre@email.com"
+        <View style={styles.form}>
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>{t('auth.email')}</Text>
+            <TextInput
+              style={styles.input}
+              value={email}
+              onChangeText={setEmail}
+              placeholder="votre@email.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              accessibilityLabel="Email"
+            />
+          </View>
+
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>{t('auth.password')}</Text>
+            <View style={styles.passwordContainer}>
+              <TextInput
+                style={[styles.input, styles.passwordInput]}
+                value={password}
+                onChangeText={setPassword}
+                placeholder="••••••••"
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                accessibilityLabel="Mot de passe"
               />
-            </div>
-
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
-                {t('auth.password')}
-              </label>
-              <div className="relative">
-                <input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent transition-colors bg-white"
-                  placeholder="••••••••"
+              <TouchableOpacity
+                onPress={() => setShowPassword(!showPassword)}
+                style={styles.eyeIcon}
+                accessibilityLabel={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+              >
+                <Ionicons
+                  name={showPassword ? 'eye-off' : 'eye'}
+                  size={24}
+                  color="#6B7280"
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 transition-colors"
-                >
-                  {showPassword ? (
-                    <EyeOff className="w-5 h-5" />
-                  ) : (
-                    <Eye className="w-5 h-5" />
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
+              </TouchableOpacity>
+            </View>
+          </View>
 
-          <button
-            type="submit"
+          <TouchableOpacity
+            onPress={handleSubmit}
             disabled={loading}
-            className="w-full flex items-center justify-center space-x-3 px-6 py-3 bg-gradient-to-r from-green-500 to-green-600 text-white font-semibold rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+            style={[styles.submitButton, loading && styles.submitButtonDisabled]}
+            accessibilityLabel="Se connecter"
           >
             {loading ? (
               <>
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <span>{t('common.loading')}</span>
+                <ActivityIndicator size="small" color="#FFFFFF" />
+                <Text style={styles.submitButtonText}>{t('common.loading')}</Text>
               </>
             ) : (
               <>
-                <LogIn className="w-5 h-5" />
-                <span>{t('auth.login')}</span>
+                <Ionicons name="log-in" size={20} color="#FFFFFF" />
+                <Text style={styles.submitButtonText}>{t('auth.login')}</Text>
               </>
             )}
-          </button>
+          </TouchableOpacity>
 
-          <div className="text-center">
-            <span className="text-gray-600">{t('auth.noAccount')} </span>
-            <Link
-              to="/register"
-              className="text-green-600 hover:text-green-700 font-semibold transition-colors"
-            >
-              {t('auth.register')}
-            </Link>
-          </div>
-        </form>
+          <View style={styles.linksContainer}>
+            <Text style={styles.linkText}>{t('auth.noAccount')} </Text>
+            <TouchableOpacity onPress={() => navigation.navigate('Register')}>
+              <Text style={styles.link}>{t('auth.register')}</Text>
+            </TouchableOpacity>
+          </View>
 
-        <div className="text-center">
-          <Link
-            to="/"
-            className="text-gray-500 hover:text-gray-700 transition-colors"
-          >
-            ← Retour à l'accueil
-          </Link>
-        </div>
-      </div>
-    </div>
+          <TouchableOpacity onPress={() => navigation.navigate('Home')}>
+            <Text style={styles.backLink}>← Retour à l'accueil</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </SafeAreaView>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F3FAF3', // Gradient simulé
+  },
+  languageSelector: {
+    position: 'absolute',
+    top: Platform.OS === 'ios' ? 50 : 20,
+    right: 20,
+  },
+  formContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  headerContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 32,
+    justifyContent: 'center',
+  },
+  logoContainer: {
+    width: 48,
+    height: 48,
+    backgroundColor: '#22C55E',
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.2,
+        shadowRadius: 4,
+      },
+      android: {
+        elevation: 4,
+      },
+    }),
+  },
+  appName: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#15803D',
+    marginLeft: 12,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#111827',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: '#6B7280',
+    textAlign: 'center',
+    marginBottom: 24,
+  },
+  demoContainer: {
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 16,
+    marginBottom: 24,
+  },
+  demoTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1E40AF',
+    marginBottom: 8,
+  },
+  demoText: {
+    fontSize: 12,
+    color: '#1E40AF',
+  },
+  form: {
+    width: '100%',
+  },
+  inputContainer: {
+    marginBottom: 16,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#374151',
+    marginBottom: 8,
+  },
+  input: {
+    width: '100%',
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    borderRadius: 12,
+    fontSize: 16,
+    backgroundColor: '#FFFFFF',
+  },
+  passwordContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  passwordInput: {
+    flex: 1,
+    paddingRight: 40, // Espace pour l'icône
+  },
+  eyeIcon: {
+    position: 'absolute',
+    right: 12,
+    top: '50%',
+    transform: [{ translateY: -12 }],
+  },
+  submitButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#22C55E',
+    paddingVertical: 12,
+    borderRadius: 12,
+    marginTop: 16,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.2,
+        shadowRadius: 4,
+      },
+      android: {
+        elevation: 4,
+      },
+    }),
+  },
+  submitButtonDisabled: {
+    opacity: 0.5,
+  },
+  submitButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFFFFF',
+    marginLeft: 8,
+  },
+  linksContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: 16,
+  },
+  linkText: {
+    fontSize: 14,
+    color: '#6B7280',
+  },
+ link: {
+    fontSize: 14,
+    color: '#6B7280',
+    fontWeight: '600',
+    marginLeft: 4,
+  },
+  backLink: {
+    fontSize: 14,
+    color: '#6B7280',
+    textAlign: 'center',
+    marginTop: 16,
+  },
+);
 
 export default Login;

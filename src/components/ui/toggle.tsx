@@ -1,43 +1,69 @@
-import * as React from "react"
-import * as TogglePrimitive from "@radix-ui/react-toggle"
-import { cva, type VariantProps } from "class-variance-authority"
+import React from 'react';
+import { TouchableOpacity, StyleSheet } from 'react-native';
+import { cn } from '@/lib/utils';
 
-import { cn } from "@/lib/utils"
+const toggleVariants = ({ variant = 'default', size = 'default' } = {}) => {
+  const baseStyles = {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  };
 
-const toggleVariants = cva(
-  "inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors hover:bg-muted hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground",
-  {
-    variants: {
-      variant: {
-        default: "bg-transparent",
-        outline:
-          "border border-input bg-transparent hover:bg-accent hover:text-accent-foreground",
-      },
-      size: {
-        default: "h-10 px-3",
-        sm: "h-9 px-2.5",
-        lg: "h-11 px-5",
-      },
+  const variantStyles = {
+    default: {
+      backgroundColor: 'transparent',
     },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
+    outline: {
+      borderWidth: 1,
+      borderColor: '#d1d5db',
+      backgroundColor: 'transparent',
     },
+  };
+
+  const sizeStyles = {
+    default: { height: 40, paddingHorizontal: 12 },
+    sm: { height: 36, paddingHorizontal: 10 },
+    lg: { height: 44, paddingHorizontal: 20 },
+  };
+
+  return {
+    ...baseStyles,
+    ...variantStyles[variant],
+    ...sizeStyles[size],
+  };
+};
+
+const Toggle = React.forwardRef(
+  ({ className, variant, size, pressed, onPressedChange, disabled, ...props }, ref) => {
+    return (
+      <TouchableOpacity
+        ref={ref}
+        style={cn(
+          toggleVariants({ variant, size }),
+          pressed && styles.toggleActive,
+          disabled && styles.toggleDisabled,
+          className
+        )}
+        onPress={() => onPressedChange?.(!pressed)}
+        disabled={disabled}
+        {...props}
+      />
+    );
   }
-)
+);
 
-const Toggle = React.forwardRef<
-  React.ElementRef<typeof TogglePrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof TogglePrimitive.Root> &
-    VariantProps<typeof toggleVariants>
->(({ className, variant, size, ...props }, ref) => (
-  <TogglePrimitive.Root
-    ref={ref}
-    className={cn(toggleVariants({ variant, size, className }))}
-    {...props}
-  />
-))
+Toggle.displayName = 'Toggle';
 
-Toggle.displayName = TogglePrimitive.Root.displayName
+const styles = StyleSheet.create({
+  toggleActive: {
+    backgroundColor: '#3b82f6',
+    borderColor: '#3b82f6',
+  },
+  toggleDisabled: {
+    opacity: 0.5,
+  },
+});
 
-export { Toggle, toggleVariants }
+export { Toggle, toggleVariants };

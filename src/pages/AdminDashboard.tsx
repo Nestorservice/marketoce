@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, TextInput } from 'react-native';
 import { 
   Users, 
   ChefHat, 
@@ -10,7 +11,7 @@ import {
   MapPin,
   BarChart3,
   Search
-} from 'lucide-react';
+} from 'lucide-react-native';
 import { useLanguage } from '../contexts/LanguageContext';
 import Layout from '../components/Layout';
 import { Button } from '../components/ui/button';
@@ -25,91 +26,87 @@ import ShoppingListsManagement from '../components/admin/ShoppingListsManagement
 import StockManagement from '../components/admin/StockManagement';
 import GoogleMapsAdmin from '../components/admin/GoogleMapsAdmin';
 
-const AdminDashboard: React.FC = () => {
+const AdminDashboard = () => {
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState('users');
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Sample data for stats
   const stats = {
     activeUsers: 156,
     approvedDishes: 89,
     weeklyPlans: 234,
-    shoppingLists: 178
+    shoppingLists: 178,
   };
 
-  // Sample users data
   const [users, setUsers] = useState([
     {
       id: '1',
       name: 'Marie Dupont',
       email: 'marie.dupont@email.com',
-      status: 'Actif' as const,
+      status: 'Actif',
       joined: '2024-01-15',
       dietPreference: 'Végétarien',
-      householdSize: 2
+      householdSize: 2,
     },
     {
       id: '2',
       name: 'Jean Martin',
       email: 'jean.martin@email.com',
-      status: 'Actif' as const,
+      status: 'Actif',
       joined: '2024-02-20',
       dietPreference: 'Omnivore',
-      householdSize: 4
+      householdSize: 4,
     },
     {
       id: '3',
       name: 'Sophie Laurent',
       email: 'sophie.laurent@email.com',
-      status: 'Inactif' as const,
+      status: 'Inactif',
       joined: '2024-01-05',
       dietPreference: 'Vegan',
-      householdSize: 1
-    }
+      householdSize: 1,
+    },
   ]);
 
-  // Sample markets data
   const [markets, setMarkets] = useState([
     {
       id: '1',
       name: 'Marché Saint-Germain',
       address: '4-6 Rue Lobineau, 75006 Paris',
       latitude: 48.8532,
-      longitude: 2.3357
+      longitude: 2.3357,
     },
     {
       id: '2',
       name: 'Marché des Enfants Rouges',
       address: '39 Rue de Bretagne, 75003 Paris',
       latitude: 48.8633,
-      longitude: 2.3627
-    }
+      longitude: 2.3627,
+    },
   ]);
 
-  const handleAddMarket = (marketData: any) => {
+  const handleAddMarket = (marketData) => {
     const newMarket = {
       ...marketData,
-      id: Date.now().toString()
+      id: Date.now().toString(),
     };
     setMarkets([...markets, newMarket]);
   };
 
-  const handleGenerateShoppingList = (userId: string) => {
-    console.log('Génération de liste de courses pour l\'utilisateur:', userId);
-    // TODO: Implémenter la logique de génération de liste de courses
+  const handleGenerateShoppingList = (userId) => {
+    console.log('Generating shopping list for user:', userId);
   };
 
-  const handleDeleteUser = (userId: string) => {
-    console.log('Suppression de l\'utilisateur:', userId);
-    setUsers(users.filter(user => user.id !== userId));
+  const handleDeleteUser = (userId) => {
+    console.log('Deleting user:', userId);
+    setUsers(users.filter((user) => user.id !== userId));
   };
 
   const renderTabContent = () => {
     switch (activeTab) {
       case 'users':
         return (
-          <UsersManagement 
+          <UsersManagement
             users={users}
             onGenerateShoppingList={handleGenerateShoppingList}
             onDeleteUser={handleDeleteUser}
@@ -130,15 +127,15 @@ const AdminDashboard: React.FC = () => {
       case 'stats':
         return (
           <Card>
-            <CardContent className="p-6">
-              <h3 className="text-lg font-semibold mb-4">Statistiques Avancées</h3>
-              <p className="text-gray-600">Interface de statistiques avancées en développement...</p>
+            <CardContent style={styles.cardContent}>
+              <Text style={styles.cardTitle}>Statistiques Avancées</Text>
+              <Text style={styles.cardText}>Advanced statistics interface in development...</Text>
             </CardContent>
           </Card>
         );
       default:
         return (
-          <UsersManagement 
+          <UsersManagement
             users={users}
             onGenerateShoppingList={handleGenerateShoppingList}
             onDeleteUser={handleDeleteUser}
@@ -149,88 +146,215 @@ const AdminDashboard: React.FC = () => {
 
   return (
     <Layout>
-      <div className="space-y-8">
+      <View style={styles.container}>
         {/* Header */}
-        <div className="bg-gradient-to-r from-emerald-600 to-teal-600 rounded-2xl p-8 text-white">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between">
-            <div>
-              <h1 className="text-3xl font-bold mb-2">
-                Tableau de bord administrateur 🚀
-              </h1>
-              <p className="text-emerald-100 text-lg">
-                Gestion complète de la plateforme SmartMeal
-              </p>
-            </div>
-            
-            <div className="mt-6 md:mt-0 flex flex-wrap gap-3">
-              <Button variant="secondary" className="bg-white/20 hover:bg-white/30 border-white/30">
-                <Settings className="w-5 h-5 mr-2" />
-                Paramètres
-              </Button>
-              <Button variant="secondary" className="bg-white/20 hover:bg-white/30 border-white/30">
-                <Database className="w-5 h-5 mr-2" />
-                Exporter données
-              </Button>
-            </div>
-          </div>
-        </div>
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.headerTitle}>
+              {t('adminDashboard.title')} 🚀
+            </Text>
+            <Text style={styles.headerSubtitle}>
+              {t('adminDashboard.subtitle')}
+            </Text>
+          </View>
+          <View style={styles.headerButtons}>
+            <Button variant="secondary" style={styles.headerButton}>
+              <Settings size={20} color="#ffffff" style={styles.icon} />
+              <Text style={styles.buttonText}>{t('adminDashboard.settings')}</Text>
+            </Button>
+            <Button variant="secondary" style={styles.headerButton}>
+              <Database size={20} color="#ffffff" style={styles.icon} />
+              <Text style={styles.buttonText}>{t('adminDashboard.exportData')}</Text>
+            </Button>
+          </View>
+        </View>
 
         {/* Stats */}
         <AdminStats {...stats} />
 
-        {/* Navigation des onglets */}
-        <Card className="overflow-hidden">
-          <CardContent className="p-1">
-            <div className="flex flex-wrap">
+        {/* Tab Navigation */}
+        <Card style={styles.tabCard}>
+          <CardContent style={styles.tabContent}>
+            <View style={styles.tabContainer}>
               {[
-                { id: 'users', label: 'Utilisateurs', icon: Users, color: 'hover:bg-blue-50 data-[active=true]:bg-blue-100 data-[active=true]:text-blue-700' },
-                { id: 'dishes', label: 'Plats', icon: ChefHat, color: 'hover:bg-green-50 data-[active=true]:bg-green-100 data-[active=true]:text-green-700' },
-                { id: 'ingredients', label: 'Ingrédients', icon: Package, color: 'hover:bg-orange-50 data-[active=true]:bg-orange-100 data-[active=true]:text-orange-700' },
-                { id: 'planning', label: 'Planning', icon: Calendar, color: 'hover:bg-purple-50 data-[active=true]:bg-purple-100 data-[active=true]:text-purple-700' },
-                { id: 'shopping', label: 'Listes de courses', icon: ShoppingCart, color: 'hover:bg-emerald-50 data-[active=true]:bg-emerald-100 data-[active=true]:text-emerald-700' },
-                { id: 'stock', label: 'Stock', icon: Database, color: 'hover:bg-red-50 data-[active=true]:bg-red-100 data-[active=true]:text-red-700' },
-                { id: 'markets', label: 'Marchés', icon: MapPin, color: 'hover:bg-indigo-50 data-[active=true]:bg-indigo-100 data-[active=true]:text-indigo-700' },
-                { id: 'stats', label: 'Statistiques', icon: BarChart3, color: 'hover:bg-teal-50 data-[active=true]:bg-teal-100 data-[active=true]:text-teal-700' },
-              ].map(tab => {
+                { id: 'users', label: t('adminDashboard.users'), icon: Users, activeStyle: styles.tabActiveBlue },
+                { id: 'dishes', label: t('adminDashboard.dishes'), icon: ChefHat, activeStyle: styles.tabActiveGreen },
+                { id: 'ingredients', label: t('adminDashboard.ingredients'), icon: Package, activeStyle: styles.tabActiveOrange },
+                { id: 'planning', label: t('adminDashboard.planning'), icon: Calendar, activeStyle: styles.tabActivePurple },
+                { id: 'shopping', label: t('adminDashboard.shoppingLists'), icon: ShoppingCart, activeStyle: styles.tabActiveEmerald },
+                { id: 'stock', label: t('adminDashboard.stock'), icon: Database, activeStyle: styles.tabActiveRed },
+                { id: 'markets', label: t('adminDashboard.markets'), icon: MapPin, activeStyle: styles.tabActiveIndigo },
+                { id: 'stats', label: t('adminDashboard.stats'), icon: BarChart3, activeStyle: styles.tabActiveTeal },
+              ].map((tab) => {
                 const Icon = tab.icon;
                 return (
                   <Button
                     key={tab.id}
                     variant="ghost"
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`px-6 py-3 rounded-lg transition-all ${tab.color}`}
-                    data-active={activeTab === tab.id}
+                    onPress={() => setActiveTab(tab.id)}
+                    style={[styles.tabButton, activeTab === tab.id && tab.activeStyle]}
                   >
-                    <Icon className="w-5 h-5 mr-2" />
-                    {tab.label}
+                    <Icon size={20} color={activeTab === tab.id ? tab.activeStyle.color : '#374151'} style={styles.icon} />
+                    <Text style={[styles.tabText, activeTab === tab.id && styles.tabTextActive]}>{tab.label}</Text>
                   </Button>
                 );
               })}
-            </div>
+            </View>
           </CardContent>
         </Card>
 
-        {/* Barre de recherche */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div className="relative flex-grow max-w-md">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+        {/* Search Bar */}
+        <View style={styles.searchContainer}>
+          <View style={styles.searchWrapper}>
+            <Search size={20} color="#9ca3af" style={styles.searchIcon} />
             <Input
-              type="text"
-              placeholder="Rechercher..."
+              placeholder={t('adminDashboard.searchPlaceholder')}
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
+              onChangeText={setSearchTerm}
+              style={styles.searchInput}
             />
-          </div>
-        </div>
+          </View>
+        </View>
 
-        {/* Contenu de l'onglet actif */}
-        <div className="min-h-[600px]">
+        {/* Active Tab Content */}
+        <View style={styles.tabContentWrapper}>
           {renderTabContent()}
-        </div>
-      </div>
+        </View>
+      </View>
     </Layout>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    gap: 32,
+  },
+  header: {
+    backgroundColor: '#059669',
+    borderRadius: 16,
+    padding: 32,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#ffffff',
+    marginBottom: 8,
+  },
+  headerSubtitle: {
+    fontSize: 18,
+    color: '#d1fae5',
+  },
+  headerButtons: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginTop: 24,
+  },
+  headerButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  buttonText: {
+    color: '#ffffff',
+    fontSize: 14,
+  },
+  icon: {
+    marginRight: 8,
+  },
+  tabCard: {
+    overflow: 'hidden',
+  },
+  tabContent: {
+    padding: 4,
+  },
+  tabContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  tabButton: {
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  tabText: {
+    fontSize: 14,
+    color: '#374151',
+  },
+  tabTextActive: {
+    fontWeight: '500',
+  },
+  tabActiveBlue: {
+    backgroundColor: '#dbeafe',
+    color: '#1e40af',
+  },
+  tabActiveGreen: {
+    backgroundColor: '#dcfce7',
+    color: '#15803d',
+  },
+  tabActiveOrange: {
+    backgroundColor: '#ffedd5',
+    color: '#c2410c',
+  },
+  tabActivePurple: {
+    backgroundColor: '#f3e8ff',
+    color: '#6b21a8',
+  },
+  tabActiveEmerald: {
+    backgroundColor: '#d1fae5',
+    color: '#047857',
+  },
+  tabActiveRed: {
+    backgroundColor: '#fee2e2',
+    color: '#b91c1c',
+  },
+  tabActiveIndigo: {
+    backgroundColor: '#e0e7ff',
+    color: '#3730a3',
+  },
+  tabActiveTeal: {
+    backgroundColor: '#ccfbf1',
+    color: '#0f766e',
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  searchWrapper: {
+    flex: 1,
+    maxWidth: 384,
+    position: 'relative',
+  },
+  searchIcon: {
+    position: 'absolute',
+    left: 12,
+    top: '50%',
+    transform: [{ translateY: -10 }],
+  },
+  searchInput: {
+    paddingLeft: 40,
+  },
+  tabContentWrapper: {
+    minHeight: 600,
+  },
+  cardContent: {
+    padding: 24,
+  },
+  cardTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    marginBottom: 16,
+  },
+  cardText: {
+    fontSize: 14,
+    color: '#4b5563',
+  },
+});
 
 export default AdminDashboard;

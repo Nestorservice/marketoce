@@ -1,218 +1,394 @@
-import * as React from "react"
-import * as MenubarPrimitive from "@radix-ui/react-menubar"
-import { Check, ChevronRight, Circle } from "lucide-react"
+import * as React from 'react';
+import {
+  View,
+  TouchableOpacity,
+  Text,
+  StyleSheet,
+  Animated,
+  Pressable,
+  ViewProps,
+  TouchableOpacityProps,
+  TextProps,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons'; // Using Ionicons for icons as a replacement for lucide-react
 
-import { cn } from "@/lib/utils"
+const cn = (...args: any[]) => Object.assign({}, ...args);
 
-const MenubarMenu = MenubarPrimitive.Menu
+const MenubarMenu: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <>{children}</>
+);
 
-const MenubarGroup = MenubarPrimitive.Group
+const MenubarGroup: React.FC<ViewProps> = ({ children, ...props }) => (
+  <View {...props}>{children}</View>
+);
 
-const MenubarPortal = MenubarPrimitive.Portal
+const MenubarPortal: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <>{children}</>
+);
 
-const MenubarSub = MenubarPrimitive.Sub
+const MenubarSub: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <>{children}</>
+);
 
-const MenubarRadioGroup = MenubarPrimitive.RadioGroup
+const MenubarRadioGroup: React.FC<ViewProps> = ({ children, ...props }) => (
+  <View {...props}>{children}</View>
+);
 
-const Menubar = React.forwardRef<
-  React.ElementRef<typeof MenubarPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof MenubarPrimitive.Root>
->(({ className, ...props }, ref) => (
-  <MenubarPrimitive.Root
-    ref={ref}
-    className={cn(
-      "flex h-10 items-center space-x-1 rounded-md border bg-background p-1",
-      className
-    )}
-    {...props}
-  />
-))
-Menubar.displayName = MenubarPrimitive.Root.displayName
+interface MenubarProps extends ViewProps {
+  children: React.ReactNode;
+}
 
-const MenubarTrigger = React.forwardRef<
-  React.ElementRef<typeof MenubarPrimitive.Trigger>,
-  React.ComponentPropsWithoutRef<typeof MenubarPrimitive.Trigger>
->(({ className, ...props }, ref) => (
-  <MenubarPrimitive.Trigger
-    ref={ref}
-    className={cn(
-      "flex cursor-default select-none items-center rounded-sm px-3 py-1.5 text-sm font-medium outline-none focus:bg-accent focus:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground",
-      className
-    )}
-    {...props}
-  />
-))
-MenubarTrigger.displayName = MenubarPrimitive.Trigger.displayName
-
-const MenubarSubTrigger = React.forwardRef<
-  React.ElementRef<typeof MenubarPrimitive.SubTrigger>,
-  React.ComponentPropsWithoutRef<typeof MenubarPrimitive.SubTrigger> & {
-    inset?: boolean
-  }
->(({ className, inset, children, ...props }, ref) => (
-  <MenubarPrimitive.SubTrigger
-    ref={ref}
-    className={cn(
-      "flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground",
-      inset && "pl-8",
-      className
-    )}
-    {...props}
-  >
-    {children}
-    <ChevronRight className="ml-auto h-4 w-4" />
-  </MenubarPrimitive.SubTrigger>
-))
-MenubarSubTrigger.displayName = MenubarPrimitive.SubTrigger.displayName
-
-const MenubarSubContent = React.forwardRef<
-  React.ElementRef<typeof MenubarPrimitive.SubContent>,
-  React.ComponentPropsWithoutRef<typeof MenubarPrimitive.SubContent>
->(({ className, ...props }, ref) => (
-  <MenubarPrimitive.SubContent
-    ref={ref}
-    className={cn(
-      "z-50 min-w-[8rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-      className
-    )}
-    {...props}
-  />
-))
-MenubarSubContent.displayName = MenubarPrimitive.SubContent.displayName
-
-const MenubarContent = React.forwardRef<
-  React.ElementRef<typeof MenubarPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof MenubarPrimitive.Content>
->(
-  (
-    { className, align = "start", alignOffset = -4, sideOffset = 8, ...props },
-    ref
-  ) => (
-    <MenubarPrimitive.Portal>
-      <MenubarPrimitive.Content
-        ref={ref}
-        align={align}
-        alignOffset={alignOffset}
-        sideOffset={sideOffset}
-        className={cn(
-          "z-50 min-w-[12rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-          className
-        )}
-        {...props}
-      />
-    </MenubarPrimitive.Portal>
+const Menubar = React.forwardRef<View, MenubarProps>(
+  ({ style, children, ...props }, ref) => (
+    <View
+      ref={ref}
+      style={[styles.menubar, style]}
+      {...props}
+    >
+      {children}
+    </View>
   )
-)
-MenubarContent.displayName = MenubarPrimitive.Content.displayName
+);
+Menubar.displayName = 'Menubar';
 
-const MenubarItem = React.forwardRef<
-  React.ElementRef<typeof MenubarPrimitive.Item>,
-  React.ComponentPropsWithoutRef<typeof MenubarPrimitive.Item> & {
-    inset?: boolean
+const MenubarTrigger = React.forwardRef<TouchableOpacity, TouchableOpacityProps>(
+  ({ style, children, ...props }, ref) => (
+    <TouchableOpacity
+      ref={ref}
+      style={[styles.trigger, style]}
+      activeOpacity={0.7}
+      {...props}
+    >
+      <Text style={styles.triggerText}>{children}</Text>
+    </TouchableOpacity>
+  )
+);
+MenubarTrigger.displayName = 'MenubarTrigger';
+
+interface MenubarSubTriggerProps extends TouchableOpacityProps {
+  inset?: boolean;
+}
+
+const MenubarSubTrigger = React.forwardRef<TouchableOpacity, MenubarSubTriggerProps>(
+  ({ style, children, inset, ...props }, ref) => (
+    <TouchableOpacity
+      ref={ref}
+      style={[styles.subTrigger, inset && styles.inset, style]}
+      activeOpacity={0.7}
+      {...props}
+    >
+      <Text style={styles.subTriggerText}>{children}</Text>
+      <Ionicons name="chevron-forward" size={16} color="#4b5563" style={styles.chevron} />
+    </TouchableOpacity>
+  )
+);
+MenubarSubTrigger.displayName = 'MenubarSubTrigger';
+
+interface MenubarSubContentProps extends ViewProps {
+  children: React.ReactNode;
+}
+
+const MenubarSubContent = React.forwardRef<View, MenubarSubContentProps>(
+  ({ style, children, ...props }, ref) => {
+    const fadeAnim = React.useRef(new Animated.Value(0)).current;
+
+    React.useEffect(() => {
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    }, []);
+
+    return (
+      <Animated.View
+        ref={ref}
+        style={[styles.subContent, { opacity: fadeAnim }, style]}
+        {...props}
+      >
+        {children}
+      </Animated.View>
+    );
   }
->(({ className, inset, ...props }, ref) => (
-  <MenubarPrimitive.Item
-    ref={ref}
-    className={cn(
-      "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-      inset && "pl-8",
-      className
-    )}
-    {...props}
-  />
-))
-MenubarItem.displayName = MenubarPrimitive.Item.displayName
+);
+MenubarSubContent.displayName = 'MenubarSubContent';
 
-const MenubarCheckboxItem = React.forwardRef<
-  React.ElementRef<typeof MenubarPrimitive.CheckboxItem>,
-  React.ComponentPropsWithoutRef<typeof MenubarPrimitive.CheckboxItem>
->(({ className, children, checked, ...props }, ref) => (
-  <MenubarPrimitive.CheckboxItem
-    ref={ref}
-    className={cn(
-      "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-      className
-    )}
-    checked={checked}
-    {...props}
-  >
-    <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
-      <MenubarPrimitive.ItemIndicator>
-        <Check className="h-4 w-4" />
-      </MenubarPrimitive.ItemIndicator>
-    </span>
-    {children}
-  </MenubarPrimitive.CheckboxItem>
-))
-MenubarCheckboxItem.displayName = MenubarPrimitive.CheckboxItem.displayName
+interface MenubarContentProps extends ViewProps {
+  align?: 'start' | 'center' | 'end';
+  alignOffset?: number;
+  sideOffset?: number;
+}
 
-const MenubarRadioItem = React.forwardRef<
-  React.ElementRef<typeof MenubarPrimitive.RadioItem>,
-  React.ComponentPropsWithoutRef<typeof MenubarPrimitive.RadioItem>
->(({ className, children, ...props }, ref) => (
-  <MenubarPrimitive.RadioItem
-    ref={ref}
-    className={cn(
-      "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-      className
-    )}
-    {...props}
-  >
-    <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
-      <MenubarPrimitive.ItemIndicator>
-        <Circle className="h-2 w-2 fill-current" />
-      </MenubarPrimitive.ItemIndicator>
-    </span>
-    {children}
-  </MenubarPrimitive.RadioItem>
-))
-MenubarRadioItem.displayName = MenubarPrimitive.RadioItem.displayName
+const MenubarContent = React.forwardRef<View, MenubarContentProps>(
+  ({ style, children, align = 'start', alignOffset = -4, sideOffset = 8, ...props }, ref) => {
+    const fadeAnim = React.useRef(new Animated.Value(0)).current;
 
-const MenubarLabel = React.forwardRef<
-  React.ElementRef<typeof MenubarPrimitive.Label>,
-  React.ComponentPropsWithoutRef<typeof MenubarPrimitive.Label> & {
-    inset?: boolean
+    React.useEffect(() => {
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    }, []);
+
+    const alignStyles = {
+      start: { left: alignOffset },
+      center: { alignSelf: 'center', marginLeft: alignOffset },
+      end: { alignSelf: 'flex-end', marginRight: alignOffset },
+    };
+
+    return (
+      <Animated.View
+        ref={ref}
+        style={[styles.content, { marginTop: sideOffset, opacity: fadeAnim }, alignStyles[align], style]}
+        {...props}
+      >
+        {children}
+      </Animated.View>
+    );
   }
->(({ className, inset, ...props }, ref) => (
-  <MenubarPrimitive.Label
-    ref={ref}
-    className={cn(
-      "px-2 py-1.5 text-sm font-semibold",
-      inset && "pl-8",
-      className
-    )}
-    {...props}
-  />
-))
-MenubarLabel.displayName = MenubarPrimitive.Label.displayName
+);
+MenubarContent.displayName = 'MenubarContent';
 
-const MenubarSeparator = React.forwardRef<
-  React.ElementRef<typeof MenubarPrimitive.Separator>,
-  React.ComponentPropsWithoutRef<typeof MenubarPrimitive.Separator>
->(({ className, ...props }, ref) => (
-  <MenubarPrimitive.Separator
-    ref={ref}
-    className={cn("-mx-1 my-1 h-px bg-muted", className)}
-    {...props}
-  />
-))
-MenubarSeparator.displayName = MenubarPrimitive.Separator.displayName
+interface MenubarItemProps extends TouchableOpacityProps {
+  inset?: boolean;
+}
 
-const MenubarShortcut = ({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLSpanElement>) => {
-  return (
-    <span
-      className={cn(
-        "ml-auto text-xs tracking-widest text-muted-foreground",
-        className
-      )}
+const MenubarItem = React.forwardRef<TouchableOpacity, MenubarItemProps>(
+  ({ style, inset, children, ...props }, ref) => (
+    <TouchableOpacity
+      ref={ref}
+      style={[styles.item, inset && styles.inset, style]}
+      activeOpacity={0.7}
+      {...props}
+    >
+      <Text style={styles.itemText}>{children}</Text>
+    </TouchableOpacity>
+  )
+);
+MenubarItem.displayName = 'MenubarItem';
+
+interface MenubarCheckboxItemProps extends TouchableOpacityProps {
+  checked?: boolean;
+}
+
+const MenubarCheckboxItem = React.forwardRef<TouchableOpacity, MenubarCheckboxItemProps>(
+  ({ style, children, checked, ...props }, ref) => (
+    <TouchableOpacity
+      ref={ref}
+      style={[styles.checkboxItem, style]}
+      activeOpacity={0.7}
+      {...props}
+    >
+      <View style={styles.checkboxIndicator}>
+        {checked && <Ionicons name="checkmark" size={16} color="#1f2937" />}
+      </View>
+      <Text style={styles.checkboxItemText}>{children}</Text>
+    </TouchableOpacity>
+  )
+);
+MenubarCheckboxItem.displayName = 'MenubarCheckboxItem';
+
+interface MenubarRadioItemProps extends TouchableOpacityProps {
+  value: string;
+}
+
+const MenubarRadioItem = React.forwardRef<TouchableOpacity, MenubarRadioItemProps>(
+  ({ style, children, ...props }, ref) => (
+    <TouchableOpacity
+      ref={ref}
+      style={[styles.radioItem, style]}
+      activeOpacity={0.7}
+      {...props}
+    >
+      <View style={styles.radioIndicator}>
+        <View style={styles.radioDot} />
+      </View>
+      <Text style={styles.radioItemText}>{children}</Text>
+    </TouchableOpacity>
+  )
+);
+MenubarRadioItem.displayName = 'MenubarRadioItem';
+
+interface MenubarLabelProps extends TextProps {
+  inset?: boolean;
+}
+
+const MenubarLabel = React.forwardRef<Text, MenubarLabelProps>(
+  ({ style, inset, ...props }, ref) => (
+    <Text
+      ref={ref}
+      style={[styles.label, inset && styles.inset, style]}
       {...props}
     />
   )
-}
-MenubarShortcut.displayname = "MenubarShortcut"
+);
+MenubarLabel.displayName = 'MenubarLabel';
+
+const MenubarSeparator = React.forwardRef<View, ViewProps>(
+  ({ style, ...props }, ref) => (
+    <View
+      ref={ref}
+      style={[styles.separator, style]}
+      {...props}
+    />
+  )
+);
+MenubarSeparator.displayName = 'MenubarSeparator';
+
+const MenubarShortcut = ({ style, children, ...props }: TextProps) => (
+  <Text
+    style={[styles.shortcut, style]}
+    {...props}
+  >
+    {children}
+  </Text>
+);
+MenubarShortcut.displayName = 'MenubarShortcut';
+
+const styles = StyleSheet.create({
+  menubar: {
+    flexDirection: 'row',
+    height: 40,
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    backgroundColor: '#ffffff',
+    padding: 4,
+    borderRadius: 6,
+  },
+  trigger: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 4,
+  },
+  triggerText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#1f2937',
+  },
+  subTrigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 4,
+  },
+  subTriggerText: {
+    fontSize: 14,
+    color: '#1f2937',
+  },
+  chevron: {
+    marginLeft: 'auto',
+  },
+  subContent: {
+    minWidth: 128,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    padding: 4,
+    borderRadius: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5,
+    zIndex: 50,
+  },
+  content: {
+    minWidth: 192,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    padding: 4,
+    borderRadius: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5,
+    zIndex: 50,
+  },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 4,
+  },
+  itemText: {
+    fontSize: 14,
+    color: '#1f2937',
+  },
+  checkboxItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 6,
+    paddingRight: 8,
+    paddingLeft: 32,
+    borderRadius: 4,
+  },
+  checkboxItemText: {
+    fontSize: 14,
+    color: '#1f2937',
+  },
+  checkboxIndicator: {
+    position: 'absolute',
+    left: 8,
+    width: 14,
+    height: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 6,
+    paddingRight: 8,
+    paddingLeft: 32,
+    borderRadius: 4,
+  },
+  radioItemText: {
+    fontSize: 14,
+    color: '#1f2937',
+  },
+  radioIndicator: {
+    position: 'absolute',
+    left: 8,
+    width: 14,
+    height: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#1f2937',
+  },
+  label: {
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1f2937',
+  },
+  separator: {
+    marginVertical: 4,
+    height: 1,
+    backgroundColor: '#e5e7eb',
+    marginHorizontal: -4,
+  },
+  shortcut: {
+    marginLeft: 'auto',
+    fontSize: 12,
+    color: '#6b7280',
+  },
+  inset: {
+    paddingLeft: 32,
+  },
+});
 
 export {
   Menubar,
@@ -231,4 +407,4 @@ export {
   MenubarGroup,
   MenubarSub,
   MenubarShortcut,
-}
+};

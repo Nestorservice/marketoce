@@ -1,118 +1,121 @@
-import * as React from "react"
-import { Slot } from "@radix-ui/react-slot"
-import { VariantProps, cva } from "class-variance-authority"
-import { PanelLeft } from "lucide-react"
-
-import { useIsMobile } from "@/hooks/use-mobile"
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Separator } from "@/components/ui/separator"
-import { Sheet, SheetContent } from "@/components/ui/sheet"
-import { Skeleton } from "@/components/ui/skeleton"
+import * as React from 'react';
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+  View,
+  TouchableOpacity,
+  Text,
+  StyleSheet,
+  Animated,
+  Modal,
+  Pressable,
+  ScrollView,
+  Dimensions,
+  ViewProps,
+  TouchableOpacityProps,
+  TextProps,
+  ScrollViewProps,
+} from 'react-native';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons'; // Using MaterialIcons instead of lucide-react
+import AsyncStorage from '@react-native-async-storage/async-storage'; // For persistent storage in React Native
 
-const SIDEBAR_COOKIE_NAME = "sidebar:state"
-const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
-const SIDEBAR_WIDTH = "16rem"
-const SIDEBAR_WIDTH_MOBILE = "18rem"
-const SIDEBAR_WIDTH_ICON = "3rem"
-const SIDEBAR_KEYBOARD_SHORTCUT = "b"
+const cn = (...args: any[]) => Object.assign({}, ...args);
+
+const SIDEBAR_COOKIE_NAME = 'sidebar:state';
+const SIDEBAR_WIDTH = 256; // 16rem in pixels (assuming 1rem = 16px)
+const SIDEBAR_WIDTH_MOBILE = 288; // 18rem in pixels
+const SIDEBAR_WIDTH_ICON = 48; // 3rem in pixels
+const SIDEBAR_KEYBOARD_SHORTCUT = 'b';
+
+// Hook to detect mobile device
+const useIsMobile = () => {
+  const [isMobile, setIsMobile] = React.useState(Dimensions.get('window').width <= 768);
+
+  React.useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(Dimensions.get('window').width <= 768);
+    };
+    Dimensions.addEventListener('change', handleResize);
+    return () => {
+      // Dimensions.removeEventListener is not needed in newer React Native versions
+    };
+  }, []);
+
+  return isMobile;
+};
 
 type SidebarContext = {
-  state: "expanded" | "collapsed"
-  open: boolean
-  setOpen: (open: boolean) => void
-  openMobile: boolean
-  setOpenMobile: (open: boolean) => void
-  isMobile: boolean
-  toggleSidebar: () => void
-}
+  state: 'expanded' | 'collapsed';
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  openMobile: boolean;
+  setOpenMobile: (open: boolean) => void;
+  isMobile: boolean;
+  toggleSidebar: () => void;
+};
 
-const SidebarContext = React.createContext<SidebarContext | null>(null)
+const SidebarContext = React.createContext<SidebarContext | null>(null);
 
 function useSidebar() {
-  const context = React.useContext(SidebarContext)
+  const context = React.useContext(SidebarContext);
   if (!context) {
-    throw new Error("useSidebar must be used within a SidebarProvider.")
+    throw new Error('useSidebar must be used within a SidebarProvider.');
   }
-
-  return context
+  return context;
 }
 
-const SidebarProvider = React.forwardRef<
-  HTMLDivElement,
-  React.ComponentProps<"div"> & {
-    defaultOpen?: boolean
-    open?: boolean
-    onOpenChange?: (open: boolean) => void
-  }
->(
+interface SidebarProviderProps extends ViewProps {
+  defaultOpen?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
+
+const SidebarProvider = React.forwardRef<View, SidebarProviderProps>(
   (
     {
       defaultOpen = true,
       open: openProp,
       onOpenChange: setOpenProp,
-      className,
       style,
       children,
       ...props
     },
     ref
   ) => {
-    const isMobile = useIsMobile()
-    const [openMobile, setOpenMobile] = React.useState(false)
+    const isMobile = useIsMobile();
+    const [openMobile, setOpenMobile] = React.useState(false);
+    const [_open, _setOpen] = React.useState(defaultOpen);
+    const open = openProp ?? _open;
 
-    // This is the internal state of the sidebar.
-    // We use openProp and setOpenProp for control from outside the component.
-    const [_open, _setOpen] = React.useState(defaultOpen)
-    const open = openProp ?? _open
     const setOpen = React.useCallback(
-      (value: boolean | ((value: boolean) => boolean)) => {
-        const openState = typeof value === "function" ? value(open) : value
+      async (value: boolean | ((value: boolean) => boolean)) => {
+        const openState = typeof value === 'function' ? value(open) : value;
         if (setOpenProp) {
-          setOpenProp(openState)
+          setOpenProp(openState);
         } else {
-          _setOpen(openState)
+          _setOpen(openState);
         }
-
-        // This sets the cookie to keep the sidebar state.
-        document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
+        // Save state to AsyncStorage
+        try {
+          await AsyncStorage.setItem(SIDEBAR_COOKIE_NAME, openState.toString());
+        } catch (e) {
+          console.error('Failed to save sidebar state:', e);
+        }
       },
       [setOpenProp, open]
-    )
+    );
 
-    // Helper to toggle the sidebar.
     const toggleSidebar = React.useCallback(() => {
       return isMobile
         ? setOpenMobile((open) => !open)
-        : setOpen((open) => !open)
-    }, [isMobile, setOpen, setOpenMobile])
+        : setOpen((open) => !open);
+    }, [isMobile, setOpen, setOpenMobile]);
 
-    // Adds a keyboard shortcut to toggle the sidebar.
+    // Keyboard shortcut (simulated for React Native, might need accessibility support)
     React.useEffect(() => {
-      const handleKeyDown = (event: KeyboardEvent) => {
-        if (
-          event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
-          (event.metaKey || event.ctrlKey)
-        ) {
-          event.preventDefault()
-          toggleSidebar()
-        }
-      }
+      // Note: Keyboard events are less common in React Native; consider using accessibility features or gestures
+      // This is a placeholder for potential keyboard support in environments like tablets with keyboards
+    }, [toggleSidebar]);
 
-      window.addEventListener("keydown", handleKeyDown)
-      return () => window.removeEventListener("keydown", handleKeyDown)
-    }, [toggleSidebar])
-
-    // We add a state so that we can do data-state="expanded" or "collapsed".
-    // This makes it easier to style the sidebar with Tailwind classes.
-    const state = open ? "expanded" : "collapsed"
+    const state = open ? 'expanded' : 'collapsed';
 
     const contextValue = React.useMemo<SidebarContext>(
       () => ({
@@ -125,613 +128,849 @@ const SidebarProvider = React.forwardRef<
         toggleSidebar,
       }),
       [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar]
-    )
+    );
 
     return (
       <SidebarContext.Provider value={contextValue}>
-        <TooltipProvider delayDuration={0}>
-          <div
-            style={
-              {
-                "--sidebar-width": SIDEBAR_WIDTH,
-                "--sidebar-width-icon": SIDEBAR_WIDTH_ICON,
-                ...style,
-              } as React.CSSProperties
-            }
-            className={cn(
-              "group/sidebar-wrapper flex min-h-svh w-full has-[[data-variant=inset]]:bg-sidebar",
-              className
-            )}
-            ref={ref}
-            {...props}
-          >
-            {children}
-          </div>
-        </TooltipProvider>
+        <View
+          ref={ref}
+          style={[styles.wrapper, style]}
+          {...props}
+        >
+          {children}
+        </View>
       </SidebarContext.Provider>
-    )
+    );
   }
-)
-SidebarProvider.displayName = "SidebarProvider"
+);
+SidebarProvider.displayName = 'SidebarProvider';
 
-const Sidebar = React.forwardRef<
-  HTMLDivElement,
-  React.ComponentProps<"div"> & {
-    side?: "left" | "right"
-    variant?: "sidebar" | "floating" | "inset"
-    collapsible?: "offcanvas" | "icon" | "none"
-  }
->(
+interface SidebarProps extends ViewProps {
+  side?: 'left' | 'right';
+  variant?: 'sidebar' | 'floating' | 'inset';
+  collapsible?: 'offcanvas' | 'icon' | 'none';
+}
+
+const Sidebar = React.forwardRef<View, SidebarProps>(
   (
     {
-      side = "left",
-      variant = "sidebar",
-      collapsible = "offcanvas",
-      className,
+      side = 'left',
+      variant = 'sidebar',
+      collapsible = 'offcanvas',
+      style,
       children,
       ...props
     },
     ref
   ) => {
-    const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+    const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
 
-    if (collapsible === "none") {
+    if (collapsible === 'none') {
       return (
-        <div
-          className={cn(
-            "flex h-full w-[--sidebar-width] flex-col bg-sidebar text-sidebar-foreground",
-            className
-          )}
+        <View
           ref={ref}
+          style={[styles.sidebar, { width: SIDEBAR_WIDTH }, style]}
           {...props}
         >
           {children}
-        </div>
-      )
+        </View>
+      );
     }
 
     if (isMobile) {
       return (
-        <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
-          <SheetContent
-            data-sidebar="sidebar"
-            data-mobile="true"
-            className="w-[--sidebar-width] bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
-            style={
-              {
-                "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
-              } as React.CSSProperties
-            }
-            side={side}
-          >
-            <div className="flex h-full w-full flex-col">{children}</div>
-          </SheetContent>
-        </Sheet>
-      )
-    }
-
-    return (
-      <div
-        ref={ref}
-        className="group peer hidden md:block text-sidebar-foreground"
-        data-state={state}
-        data-collapsible={state === "collapsed" ? collapsible : ""}
-        data-variant={variant}
-        data-side={side}
-      >
-        {/* This is what handles the sidebar gap on desktop */}
-        <div
-          className={cn(
-            "duration-200 relative h-svh w-[--sidebar-width] bg-transparent transition-[width] ease-linear",
-            "group-data-[collapsible=offcanvas]:w-0",
-            "group-data-[side=right]:rotate-180",
-            variant === "floating" || variant === "inset"
-              ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)_+_theme(spacing.4))]"
-              : "group-data-[collapsible=icon]:w-[--sidebar-width-icon]"
-          )}
-        />
-        <div
-          className={cn(
-            "duration-200 fixed inset-y-0 z-10 hidden h-svh w-[--sidebar-width] transition-[left,right,width] ease-linear md:flex",
-            side === "left"
-              ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
-              : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
-            // Adjust the padding for floating and inset variants.
-            variant === "floating" || variant === "inset"
-              ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)_+_theme(spacing.4)_+2px)]"
-              : "group-data-[collapsible=icon]:w-[--sidebar-width-icon] group-data-[side=left]:border-r group-data-[side=right]:border-l",
-            className
-          )}
+        <Modal
+          visible={openMobile}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setOpenMobile(false)}
           {...props}
         >
-          <div
-            data-sidebar="sidebar"
-            className="flex h-full w-full flex-col bg-sidebar group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow"
+          <View style={styles.sheetOverlay} />
+          <View
+            style={[
+              styles.sheetContent,
+              side === 'left' ? styles.sheetLeft : styles.sheetRight,
+              { width: SIDEBAR_WIDTH_MOBILE },
+            ]}
           >
-            {children}
-          </div>
-        </div>
-      </div>
-    )
+            <View style={styles.sheetInner}>{children}</View>
+          </View>
+        </Modal>
+      );
+    }
+
+    const widthAnim = React.useRef(new Animated.Value(state === 'expanded' ? SIDEBAR_WIDTH : collapsible === 'icon' ? SIDEBAR_WIDTH_ICON : 0)).current;
+
+    React.useEffect(() => {
+      Animated.timing(widthAnim, {
+        toValue:
+          state === 'expanded'
+            ? SIDEBAR_WIDTH
+            : collapsible === 'icon'
+            ? variant === 'floating' || variant === 'inset'
+              ? SIDEBAR_WIDTH_ICON + 16 // + spacing.4 (4 * 4px)
+              : SIDEBAR_WIDTH_ICON
+            : 0,
+        duration: 200,
+        useNativeDriver: false,
+      }).start();
+    }, [state, collapsible, variant]);
+
+    return (
+      <View
+        ref={ref}
+        style={styles.sidebarContainer}
+        // data attributes as metadata
+        {...{
+          'data-state': state,
+          'data-collapsible': state === 'collapsed' ? collapsible : '',
+          'data-variant': variant,
+          'data-side': side,
+        }}
+      >
+        <Animated.View
+          style={[
+            styles.sidebarGap,
+            {
+              width: widthAnim,
+              [side]: 0,
+            },
+          ]}
+        />
+        <Animated.View
+          style={[
+            styles.sidebar,
+            {
+              width: widthAnim,
+              [side]: 0,
+              padding: variant === 'floating' || variant === 'inset' ? 8 : 0,
+              borderRightWidth: side === 'left' && variant === 'sidebar' && state === 'expanded' ? 1 : 0,
+              borderLeftWidth: side === 'right' && variant === 'sidebar' && state === 'expanded' ? 1 : 0,
+              borderColor: '#d1d5db',
+              borderRadius: variant === 'floating' ? 8 : 0,
+              shadowColor: variant === 'floating' ? '#000' : 'transparent',
+              shadowOffset: variant === 'floating' ? { width: 0, height: 2 } : { width: 0, height: 0 },
+              shadowOpacity: variant === 'floating' ? 0.25 : 0,
+              shadowRadius: variant === 'floating' ? 4 : 0,
+              elevation: variant === 'floating' ? 5 : 0,
+            },
+            style,
+          ]}
+          {...props}
+        >
+          <View style={styles.sidebarInner}>{children}</View>
+        </Animated.View>
+      </View>
+    );
   }
-)
-Sidebar.displayName = "Sidebar"
+);
+Sidebar.displayName = 'Sidebar';
 
-const SidebarTrigger = React.forwardRef<
-  React.ElementRef<typeof Button>,
-  React.ComponentProps<typeof Button>
->(({ className, onClick, ...props }, ref) => {
-  const { toggleSidebar } = useSidebar()
+const SidebarTrigger = React.forwardRef<TouchableOpacity, TouchableOpacityProps>(
+  ({ style, onPress, children, ...props }, ref) => {
+    const { toggleSidebar } = useSidebar();
 
-  return (
-    <Button
-      ref={ref}
-      data-sidebar="trigger"
-      variant="ghost"
-      size="icon"
-      className={cn("h-7 w-7", className)}
-      onClick={(event) => {
-        onClick?.(event)
-        toggleSidebar()
-      }}
-      {...props}
-    >
-      <PanelLeft />
-      <span className="sr-only">Toggle Sidebar</span>
-    </Button>
-  )
-})
-SidebarTrigger.displayName = "SidebarTrigger"
-
-const SidebarRail = React.forwardRef<
-  HTMLButtonElement,
-  React.ComponentProps<"button">
->(({ className, ...props }, ref) => {
-  const { toggleSidebar } = useSidebar()
-
-  return (
-    <button
-      ref={ref}
-      data-sidebar="rail"
-      aria-label="Toggle Sidebar"
-      tabIndex={-1}
-      onClick={toggleSidebar}
-      title="Toggle Sidebar"
-      className={cn(
-        "absolute inset-y-0 z-20 hidden w-4 -translate-x-1/2 transition-all ease-linear after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-sidebar-border group-data-[side=left]:-right-4 group-data-[side=right]:left-0 sm:flex",
-        "[[data-side=left]_&]:cursor-w-resize [[data-side=right]_&]:cursor-e-resize",
-        "[[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize",
-        "group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full group-data-[collapsible=offcanvas]:hover:bg-sidebar",
-        "[[data-side=left][data-collapsible=offcanvas]_&]:-right-2",
-        "[[data-side=right][data-collapsible=offcanvas]_&]:-left-2",
-        className
-      )}
-      {...props}
-    />
-  )
-})
-SidebarRail.displayName = "SidebarRail"
-
-const SidebarInset = React.forwardRef<
-  HTMLDivElement,
-  React.ComponentProps<"main">
->(({ className, ...props }, ref) => {
-  return (
-    <main
-      ref={ref}
-      className={cn(
-        "relative flex min-h-svh flex-1 flex-col bg-background",
-        "peer-data-[variant=inset]:min-h-[calc(100svh-theme(spacing.4))] md:peer-data-[variant=inset]:m-2 md:peer-data-[state=collapsed]:peer-data-[variant=inset]:ml-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow",
-        className
-      )}
-      {...props}
-    />
-  )
-})
-SidebarInset.displayName = "SidebarInset"
-
-const SidebarInput = React.forwardRef<
-  React.ElementRef<typeof Input>,
-  React.ComponentProps<typeof Input>
->(({ className, ...props }, ref) => {
-  return (
-    <Input
-      ref={ref}
-      data-sidebar="input"
-      className={cn(
-        "h-8 w-full bg-background shadow-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-        className
-      )}
-      {...props}
-    />
-  )
-})
-SidebarInput.displayName = "SidebarInput"
-
-const SidebarHeader = React.forwardRef<
-  HTMLDivElement,
-  React.ComponentProps<"div">
->(({ className, ...props }, ref) => {
-  return (
-    <div
-      ref={ref}
-      data-sidebar="header"
-      className={cn("flex flex-col gap-2 p-2", className)}
-      {...props}
-    />
-  )
-})
-SidebarHeader.displayName = "SidebarHeader"
-
-const SidebarFooter = React.forwardRef<
-  HTMLDivElement,
-  React.ComponentProps<"div">
->(({ className, ...props }, ref) => {
-  return (
-    <div
-      ref={ref}
-      data-sidebar="footer"
-      className={cn("flex flex-col gap-2 p-2", className)}
-      {...props}
-    />
-  )
-})
-SidebarFooter.displayName = "SidebarFooter"
-
-const SidebarSeparator = React.forwardRef<
-  React.ElementRef<typeof Separator>,
-  React.ComponentProps<typeof Separator>
->(({ className, ...props }, ref) => {
-  return (
-    <Separator
-      ref={ref}
-      data-sidebar="separator"
-      className={cn("mx-2 w-auto bg-sidebar-border", className)}
-      {...props}
-    />
-  )
-})
-SidebarSeparator.displayName = "SidebarSeparator"
-
-const SidebarContent = React.forwardRef<
-  HTMLDivElement,
-  React.ComponentProps<"div">
->(({ className, ...props }, ref) => {
-  return (
-    <div
-      ref={ref}
-      data-sidebar="content"
-      className={cn(
-        "flex min-h-0 flex-1 flex-col gap-2 overflow-auto group-data-[collapsible=icon]:overflow-hidden",
-        className
-      )}
-      {...props}
-    />
-  )
-})
-SidebarContent.displayName = "SidebarContent"
-
-const SidebarGroup = React.forwardRef<
-  HTMLDivElement,
-  React.ComponentProps<"div">
->(({ className, ...props }, ref) => {
-  return (
-    <div
-      ref={ref}
-      data-sidebar="group"
-      className={cn("relative flex w-full min-w-0 flex-col p-2", className)}
-      {...props}
-    />
-  )
-})
-SidebarGroup.displayName = "SidebarGroup"
-
-const SidebarGroupLabel = React.forwardRef<
-  HTMLDivElement,
-  React.ComponentProps<"div"> & { asChild?: boolean }
->(({ className, asChild = false, ...props }, ref) => {
-  const Comp = asChild ? Slot : "div"
-
-  return (
-    <Comp
-      ref={ref}
-      data-sidebar="group-label"
-      className={cn(
-        "duration-200 flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium text-sidebar-foreground/70 outline-none ring-sidebar-ring transition-[margin,opa] ease-linear focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
-        "group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0",
-        className
-      )}
-      {...props}
-    />
-  )
-})
-SidebarGroupLabel.displayName = "SidebarGroupLabel"
-
-const SidebarGroupAction = React.forwardRef<
-  HTMLButtonElement,
-  React.ComponentProps<"button"> & { asChild?: boolean }
->(({ className, asChild = false, ...props }, ref) => {
-  const Comp = asChild ? Slot : "button"
-
-  return (
-    <Comp
-      ref={ref}
-      data-sidebar="group-action"
-      className={cn(
-        "absolute right-3 top-3.5 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-sidebar-foreground outline-none ring-sidebar-ring transition-transform hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
-        // Increases the hit area of the button on mobile.
-        "after:absolute after:-inset-2 after:md:hidden",
-        "group-data-[collapsible=icon]:hidden",
-        className
-      )}
-      {...props}
-    />
-  )
-})
-SidebarGroupAction.displayName = "SidebarGroupAction"
-
-const SidebarGroupContent = React.forwardRef<
-  HTMLDivElement,
-  React.ComponentProps<"div">
->(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    data-sidebar="group-content"
-    className={cn("w-full text-sm", className)}
-    {...props}
-  />
-))
-SidebarGroupContent.displayName = "SidebarGroupContent"
-
-const SidebarMenu = React.forwardRef<
-  HTMLUListElement,
-  React.ComponentProps<"ul">
->(({ className, ...props }, ref) => (
-  <ul
-    ref={ref}
-    data-sidebar="menu"
-    className={cn("flex w-full min-w-0 flex-col gap-1", className)}
-    {...props}
-  />
-))
-SidebarMenu.displayName = "SidebarMenu"
-
-const SidebarMenuItem = React.forwardRef<
-  HTMLLIElement,
-  React.ComponentProps<"li">
->(({ className, ...props }, ref) => (
-  <li
-    ref={ref}
-    data-sidebar="menu-item"
-    className={cn("group/menu-item relative", className)}
-    {...props}
-  />
-))
-SidebarMenuItem.displayName = "SidebarMenuItem"
-
-const sidebarMenuButtonVariants = cva(
-  "peer/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm outline-none ring-sidebar-ring transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 group-has-[[data-sidebar=menu-action]]/menu-item:pr-8 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground group-data-[collapsible=icon]:!size-8 group-data-[collapsible=icon]:!p-2 [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0",
-  {
-    variants: {
-      variant: {
-        default: "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-        outline:
-          "bg-background shadow-[0_0_0_1px_hsl(var(--sidebar-border))] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:shadow-[0_0_0_1px_hsl(var(--sidebar-accent))]",
-      },
-      size: {
-        default: "h-8 text-sm",
-        sm: "h-7 text-xs",
-        lg: "h-12 text-sm group-data-[collapsible=icon]:!p-0",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
-    },
+    return (
+      <TouchableOpacity
+        ref={ref}
+        style={[styles.trigger, style]}
+        activeOpacity={0.7}
+        onPress={(e) => {
+          toggleSidebar();
+          onPress?.(e);
+        }}
+        accessibilityLabel="Toggle Sidebar"
+        {...props}
+      >
+        <MaterialIcons name="menu" size={24} color="#1f2937" />
+        <Text style={styles.srOnly}>Toggle Sidebar</Text>
+        {children}
+      </TouchableOpacity>
+    );
   }
-)
+);
+SidebarTrigger.displayName = 'SidebarTrigger';
 
-const SidebarMenuButton = React.forwardRef<
-  HTMLButtonElement,
-  React.ComponentProps<"button"> & {
-    asChild?: boolean
-    isActive?: boolean
-    tooltip?: string | React.ComponentProps<typeof TooltipContent>
-  } & VariantProps<typeof sidebarMenuButtonVariants>
->(
+const SidebarRail = React.forwardRef<TouchableOpacity, TouchableOpacityProps>(
+  ({ style, ...props }, ref) => {
+    const { toggleSidebar, state, isMobile } = useSidebar();
+
+    if (isMobile) return null;
+
+    return (
+      <TouchableOpacity
+        ref={ref}
+        style={[
+          styles.rail,
+          state === 'collapsed' ? styles.railCollapsed : styles.railExpanded,
+          style,
+        ]}
+        activeOpacity={0.7}
+        onPress={toggleSidebar}
+        accessibilityLabel="Toggle Sidebar"
+        {...props}
+      >
+        <View style={styles.railIndicator} />
+      </TouchableOpacity>
+    );
+  }
+);
+SidebarRail.displayName = 'SidebarRail';
+
+const SidebarInset = React.forwardRef<View, ViewProps>(
+  ({ style, ...props }, ref) => {
+    const { isMobile, state } = useSidebar();
+
+    return (
+      <View
+        ref={ref}
+        style={[
+          styles.inset,
+          !isMobile && state === 'collapsed' && styles.insetCollapsed,
+          style,
+        ]}
+        {...props}
+      />
+    );
+  }
+);
+SidebarInset.displayName = 'SidebarInset';
+
+const SidebarInput = React.forwardRef<View, ViewProps>(
+  ({ style, ...props }, ref) => (
+    <View
+      ref={ref}
+      style={[styles.input, style]}
+      {...props}
+    />
+  )
+);
+SidebarInput.displayName = 'SidebarInput';
+
+const SidebarHeader = React.forwardRef<View, ViewProps>(
+  ({ style, ...props }, ref) => (
+    <View
+      ref={ref}
+      style={[styles.header, style]}
+      {...props}
+    />
+  )
+);
+SidebarHeader.displayName = 'SidebarHeader';
+
+const SidebarFooter = React.forwardRef<View, ViewProps>(
+  ({ style, ...props }, ref) => (
+    <View
+      ref={ref}
+      style={[styles.footer, style]}
+      {...props}
+    />
+  )
+);
+SidebarFooter.displayName = 'SidebarFooter';
+
+const SidebarSeparator = React.forwardRef<View, ViewProps>(
+  ({ style, ...props }, ref) => (
+    <View
+      ref={ref}
+      style={[styles.separator, style]}
+      {...props}
+    />
+  )
+);
+SidebarSeparator.displayName = 'SidebarSeparator';
+
+const SidebarContent = React.forwardRef<ScrollView, ScrollViewProps>(
+  ({ style, ...props }, ref) => (
+    <ScrollView
+      ref={ref}
+      style={[styles.content, style]}
+      showsVerticalScrollIndicator={false}
+      {...props}
+    />
+  )
+);
+SidebarContent.displayName = 'SidebarContent';
+
+const SidebarGroup = React.forwardRef<View, ViewProps>(
+  ({ style, ...props }, ref) => (
+    <View
+      ref={ref}
+      style={[styles.group, style]}
+      {...props}
+    />
+  )
+);
+SidebarGroup.displayName = 'SidebarGroup';
+
+interface SidebarGroupLabelProps extends ViewProps {
+  asChild?: boolean;
+}
+
+const SidebarGroupLabel = React.forwardRef<View, SidebarGroupLabelProps>(
+  ({ asChild = false, style, children, ...props }, ref) => {
+    const Comp = asChild ? React.Fragment : View;
+    const { state } = useSidebar();
+
+    return (
+      <Comp>
+        <View
+          ref={ref}
+          style={[
+            styles.groupLabel,
+            state === 'collapsed' && styles.groupLabelCollapsed,
+            style,
+          ]}
+          {...props}
+        >
+          {children}
+        </View>
+      </Comp>
+    );
+  }
+);
+SidebarGroupLabel.displayName = 'SidebarGroupLabel';
+
+interface SidebarGroupActionProps extends TouchableOpacityProps {
+  asChild?: boolean;
+}
+
+const SidebarGroupAction = React.forwardRef<TouchableOpacity, SidebarGroupActionProps>(
+  ({ asChild = false, style, ...props }, ref) => {
+    const Comp = asChild ? React.Fragment : TouchableOpacity;
+    const { state } = useSidebar();
+
+    if (state === 'collapsed') return null;
+
+    return (
+      <Comp>
+        <TouchableOpacity
+          ref={ref}
+          style={[styles.groupAction, style]}
+          activeOpacity={0.7}
+          {...props}
+        />
+      </Comp>
+    );
+  }
+);
+SidebarGroupAction.displayName = 'SidebarGroupAction';
+
+const SidebarGroupContent = React.forwardRef<View, ViewProps>(
+  ({ style, ...props }, ref) => (
+    <View
+      ref={ref}
+      style={[styles.groupContent, style]}
+      {...props}
+    />
+  )
+);
+SidebarGroupContent.displayName = 'SidebarGroupContent';
+
+const SidebarMenu = React.forwardRef<View, ViewProps>(
+  ({ style, ...props }, ref) => (
+    <View
+      ref={ref}
+      style={[styles.menu, style]}
+      {...props}
+    />
+  )
+);
+SidebarMenu.displayName = 'SidebarMenu';
+
+const SidebarMenuItem = React.forwardRef<View, ViewProps>(
+  ({ style, ...props }, ref) => (
+    <View
+      ref={ref}
+      style={[styles.menuItem, style]}
+      {...props}
+    />
+  )
+);
+SidebarMenuItem.displayName = 'SidebarMenuItem';
+
+const sidebarMenuButtonVariants = {
+  default: {
+    backgroundColor: 'transparent',
+  },
+  outline: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+  },
+  defaultSize: {
+    height: 32,
+    fontSize: 14,
+  },
+  sm: {
+    height: 28,
+    fontSize: 12,
+  },
+  lg: {
+    height: 48,
+    fontSize: 14,
+  },
+  icon: {
+    width: 32,
+    height: 32,
+    padding: 8,
+  },
+};
+
+interface SidebarMenuButtonProps extends TouchableOpacityProps {
+  asChild?: boolean;
+  isActive?: boolean;
+  variant?: 'default' | 'outline';
+  size?: 'default' | 'sm' | 'lg';
+  tooltip?: string;
+}
+
+const SidebarMenuButton = React.forwardRef<TouchableOpacity, SidebarMenuButtonProps>(
   (
     {
       asChild = false,
       isActive = false,
-      variant = "default",
-      size = "default",
+      variant = 'default',
+      size = 'default',
       tooltip,
-      className,
+      style,
+      children,
       ...props
     },
     ref
   ) => {
-    const Comp = asChild ? Slot : "button"
-    const { isMobile, state } = useSidebar()
+    const Comp = asChild ? React.Fragment : TouchableOpacity;
+    const { isMobile, state } = useSidebar();
 
     const button = (
-      <Comp
+      <TouchableOpacity
         ref={ref}
-        data-sidebar="menu-button"
-        data-size={size}
-        data-active={isActive}
-        className={cn(sidebarMenuButtonVariants({ variant, size }), className)}
+        style={[
+          styles.menuButton,
+          sidebarMenuButtonVariants[variant],
+          sidebarMenuButtonVariants[state === 'collapsed' ? 'icon' : size],
+          isActive && styles.menuButtonActive,
+          style,
+        ]}
+        activeOpacity={0.7}
+        accessibilityState={{ selected: isActive }}
         {...props}
-      />
-    )
+      >
+        {children}
+      </TouchableOpacity>
+    );
 
-    if (!tooltip) {
-      return button
-    }
-
-    if (typeof tooltip === "string") {
-      tooltip = {
-        children: tooltip,
-      }
+    if (!tooltip || state !== 'collapsed' || isMobile) {
+      return <Comp>{button}</Comp>;
     }
 
     return (
-      <Tooltip>
-        <TooltipTrigger asChild>{button}</TooltipTrigger>
-        <TooltipContent
-          side="right"
-          align="center"
-          hidden={state !== "collapsed" || isMobile}
-          {...tooltip}
+      <Comp>
+        <View style={styles.tooltipContainer}>
+          {button}
+          <View style={styles.tooltipContent}>
+            <Text style={styles.tooltipText}>{tooltip}</Text>
+          </View>
+        </View>
+      </Comp>
+    );
+  }
+);
+SidebarMenuButton.displayName = 'SidebarMenuButton';
+
+interface SidebarMenuActionProps extends TouchableOpacityProps {
+  asChild?: boolean;
+  showOnHover?: boolean;
+}
+
+const SidebarMenuAction = React.forwardRef<TouchableOpacity, SidebarMenuActionProps>(
+  ({ asChild = false, showOnHover = false, style, ...props }, ref) => {
+    const Comp = asChild ? React.Fragment : TouchableOpacity;
+    const { state } = useSidebar();
+
+    if (state === 'collapsed') return null;
+
+    return (
+      <Comp>
+        <TouchableOpacity
+          ref={ref}
+          style={[styles.menuAction, showOnHover && styles.menuActionHover, style]}
+          activeOpacity={0.7}
+          {...props}
         />
-      </Tooltip>
-    )
+      </Comp>
+    );
   }
-)
-SidebarMenuButton.displayName = "SidebarMenuButton"
+);
+SidebarMenuAction.displayName = 'SidebarMenuAction';
 
-const SidebarMenuAction = React.forwardRef<
-  HTMLButtonElement,
-  React.ComponentProps<"button"> & {
-    asChild?: boolean
-    showOnHover?: boolean
-  }
->(({ className, asChild = false, showOnHover = false, ...props }, ref) => {
-  const Comp = asChild ? Slot : "button"
+const SidebarMenuBadge = React.forwardRef<View, ViewProps>(
+  ({ style, ...props }, ref) => {
+    const { state } = useSidebar();
 
-  return (
-    <Comp
-      ref={ref}
-      data-sidebar="menu-action"
-      className={cn(
-        "absolute right-1 top-1.5 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-sidebar-foreground outline-none ring-sidebar-ring transition-transform hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 peer-hover/menu-button:text-sidebar-accent-foreground [&>svg]:size-4 [&>svg]:shrink-0",
-        // Increases the hit area of the button on mobile.
-        "after:absolute after:-inset-2 after:md:hidden",
-        "peer-data-[size=sm]/menu-button:top-1",
-        "peer-data-[size=default]/menu-button:top-1.5",
-        "peer-data-[size=lg]/menu-button:top-2.5",
-        "group-data-[collapsible=icon]:hidden",
-        showOnHover &&
-          "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 data-[state=open]:opacity-100 peer-data-[active=true]/menu-button:text-sidebar-accent-foreground md:opacity-0",
-        className
-      )}
-      {...props}
-    />
-  )
-})
-SidebarMenuAction.displayName = "SidebarMenuAction"
+    if (state === 'collapsed') return null;
 
-const SidebarMenuBadge = React.forwardRef<
-  HTMLDivElement,
-  React.ComponentProps<"div">
->(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    data-sidebar="menu-badge"
-    className={cn(
-      "absolute right-1 flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-xs font-medium tabular-nums text-sidebar-foreground select-none pointer-events-none",
-      "peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[active=true]/menu-button:text-sidebar-accent-foreground",
-      "peer-data-[size=sm]/menu-button:top-1",
-      "peer-data-[size=default]/menu-button:top-1.5",
-      "peer-data-[size=lg]/menu-button:top-2.5",
-      "group-data-[collapsible=icon]:hidden",
-      className
-    )}
-    {...props}
-  />
-))
-SidebarMenuBadge.displayName = "SidebarMenuBadge"
-
-const SidebarMenuSkeleton = React.forwardRef<
-  HTMLDivElement,
-  React.ComponentProps<"div"> & {
-    showIcon?: boolean
-  }
->(({ className, showIcon = false, ...props }, ref) => {
-  // Random width between 50 to 90%.
-  const width = React.useMemo(() => {
-    return `${Math.floor(Math.random() * 40) + 50}%`
-  }, [])
-
-  return (
-    <div
-      ref={ref}
-      data-sidebar="menu-skeleton"
-      className={cn("rounded-md h-8 flex gap-2 px-2 items-center", className)}
-      {...props}
-    >
-      {showIcon && (
-        <Skeleton
-          className="size-4 rounded-md"
-          data-sidebar="menu-skeleton-icon"
-        />
-      )}
-      <Skeleton
-        className="h-4 flex-1 max-w-[--skeleton-width]"
-        data-sidebar="menu-skeleton-text"
-        style={
-          {
-            "--skeleton-width": width,
-          } as React.CSSProperties
-        }
+    return (
+      <View
+        ref={ref}
+        style={[styles.menuBadge, style]}
+        {...props}
       />
-    </div>
-  )
-})
-SidebarMenuSkeleton.displayName = "SidebarMenuSkeleton"
-
-const SidebarMenuSub = React.forwardRef<
-  HTMLUListElement,
-  React.ComponentProps<"ul">
->(({ className, ...props }, ref) => (
-  <ul
-    ref={ref}
-    data-sidebar="menu-sub"
-    className={cn(
-      "mx-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l border-sidebar-border px-2.5 py-0.5",
-      "group-data-[collapsible=icon]:hidden",
-      className
-    )}
-    {...props}
-  />
-))
-SidebarMenuSub.displayName = "SidebarMenuSub"
-
-const SidebarMenuSubItem = React.forwardRef<
-  HTMLLIElement,
-  React.ComponentProps<"li">
->(({ ...props }, ref) => <li ref={ref} {...props} />)
-SidebarMenuSubItem.displayName = "SidebarMenuSubItem"
-
-const SidebarMenuSubButton = React.forwardRef<
-  HTMLAnchorElement,
-  React.ComponentProps<"a"> & {
-    asChild?: boolean
-    size?: "sm" | "md"
-    isActive?: boolean
+    );
   }
->(({ asChild = false, size = "md", isActive, className, ...props }, ref) => {
-  const Comp = asChild ? Slot : "a"
+);
+SidebarMenuBadge.displayName = 'SidebarMenuBadge';
 
-  return (
-    <Comp
+interface SidebarMenuSkeletonProps extends ViewProps {
+  showIcon?: boolean;
+}
+
+const SidebarMenuSkeleton = React.forwardRef<View, SidebarMenuSkeletonProps>(
+  ({ showIcon = false, style, ...props }, ref) => {
+    const width = React.useMemo(() => `${Math.floor(Math.random() * 40) + 50}%`, []);
+
+    return (
+      <View
+        ref={ref}
+        style={[styles.menuSkeleton, style]}
+        {...props}
+      >
+        {showIcon && <View style={styles.skeletonIcon} />}
+        <View style={[styles.skeletonText, { width }]} />
+      </View>
+    );
+  }
+);
+SidebarMenuSkeleton.displayName = 'SidebarMenuSkeleton';
+
+const SidebarMenuSub = React.forwardRef<View, ViewProps>(
+  ({ style, ...props }, ref) => {
+    const { state } = useSidebar();
+
+    if (state === 'collapsed') return null;
+
+    return (
+      <View
+        ref={ref}
+        style={[styles.menuSub, style]}
+        {...props}
+      />
+    );
+  }
+);
+SidebarMenuSub.displayName = 'SidebarMenuSub';
+
+const SidebarMenuSubItem = React.forwardRef<View, ViewProps>(
+  ({ style, ...props }, ref) => (
+    <View
       ref={ref}
-      data-sidebar="menu-sub-button"
-      data-size={size}
-      data-active={isActive}
-      className={cn(
-        "flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sidebar-foreground outline-none ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground",
-        "data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground",
-        size === "sm" && "text-xs",
-        size === "md" && "text-sm",
-        "group-data-[collapsible=icon]:hidden",
-        className
-      )}
+      style={style}
       {...props}
     />
   )
-})
-SidebarMenuSubButton.displayName = "SidebarMenuSubButton"
+);
+SidebarMenuSubItem.displayName = 'SidebarMenuSubItem';
+
+interface SidebarMenuSubButtonProps extends TouchableOpacityProps {
+  asChild?: boolean;
+  size?: 'sm' | 'md';
+  isActive?: boolean;
+}
+
+const SidebarMenuSubButton = React.forwardRef<TouchableOpacity, SidebarMenuSubButtonProps>(
+  ({ asChild = false, size = 'md', isActive, style, ...props }, ref) => {
+    const Comp = asChild ? React.Fragment : TouchableOpacity;
+    const { state } = useSidebar();
+
+    if (state === 'collapsed') return null;
+
+    return (
+      <Comp>
+        <TouchableOpacity
+          ref={ref}
+          style={[
+            styles.menuSubButton,
+            size === 'sm' && styles.menuSubButtonSm,
+            isActive && styles.menuSubButtonActive,
+            style,
+          ]}
+          activeOpacity={0.7}
+          accessibilityState={{ selected: isActive }}
+          {...props}
+        />
+      </Comp>
+    );
+  }
+);
+SidebarMenuSubButton.displayName = 'SidebarMenuSubButton';
+
+const styles = StyleSheet.create({
+  wrapper: {
+    flexDirection: 'row',
+    minHeight: '100%',
+    width: '100%',
+    backgroundColor: '#f3f4f6', // bg-sidebar
+  },
+  sidebarContainer: {
+    flexDirection: 'row',
+    display: 'none',
+  },
+  sidebar: {
+    position: 'absolute',
+    height: '100%',
+    backgroundColor: '#f3f4f6', // bg-sidebar
+    flexDirection: 'column',
+    zIndex: 10,
+  },
+  sidebarGap: {
+    height: '100%',
+    backgroundColor: 'transparent',
+  },
+  sidebarInner: {
+    flex: 1,
+    flexDirection: 'column',
+    width: '100%',
+  },
+  sheetOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.8)',
+  },
+  sheetContent: {
+    position: 'absolute',
+    height: '100%',
+    backgroundColor: '#f3f4f6', // bg-sidebar
+    padding: 0,
+  },
+  sheetLeft: {
+    left: 0,
+  },
+  sheetRight: {
+    right: 0,
+  },
+  trigger: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 6,
+  },
+  rail: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: 16,
+    zIndex: 20,
+    right: -8,
+  },
+  railCollapsed: {
+    cursor: 'ew-resize',
+  },
+  railExpanded: {
+    cursor: 'w-resize',
+  },
+  railIndicator: {
+    position: 'absolute',
+    left: '50%',
+    top: 0,
+    bottom: 0,
+    width: 2,
+    backgroundColor: '#d1d5db', // sidebar-border
+  },
+  inset: {
+    flex: 1,
+    flexDirection: 'column',
+    backgroundColor: '#ffffff', // bg-background
+    minHeight: '100%',
+  },
+  insetCollapsed: {
+    marginLeft: 8,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5,
+  },
+  input: {
+    height: 32,
+    width: '100%',
+    backgroundColor: '#ffffff',
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    paddingHorizontal: 12,
+  },
+  header: {
+    flexDirection: 'column',
+    gap: 8,
+    padding: 8,
+  },
+  footer: {
+    flexDirection: 'column',
+    gap: 8,
+    padding: 8,
+  },
+  separator: {
+    marginHorizontal: 8,
+    height: 1,
+    backgroundColor: '#d1d5db', // bg-sidebar-border
+  },
+  content: {
+    flex: 1,
+    flexDirection: 'column',
+    gap: 8,
+    overflow: 'hidden',
+  },
+  group: {
+    flexDirection: 'column',
+    padding: 8,
+    width: '100%',
+  },
+  groupLabel: {
+    height: 32,
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    borderRadius: 6,
+    fontSize: 12,
+    color: '#6b7280', // text-sidebar-foreground/70
+  },
+  groupLabelCollapsed: {
+    marginTop: -32,
+    opacity: 0,
+  },
+  groupAction: {
+    position: 'absolute',
+    right: 12,
+    top: 14,
+    width: 20,
+    height: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 6,
+  },
+  groupContent: {
+    width: '100%',
+    fontSize: 14,
+  },
+  menu: {
+    flexDirection: 'column',
+    gap: 4,
+    width: '100%',
+  },
+  menuItem: {
+    position: 'relative',
+  },
+  menuButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 8,
+    borderRadius: 6,
+    width: '100%',
+    color: '#1f2937', // text-sidebar-foreground
+  },
+  menuButtonActive: {
+    backgroundColor: '#e5e7eb', // bg-sidebar-accent
+    color: '#1f2937', // text-sidebar-accent-foreground
+    fontWeight: '500',
+  },
+  tooltipContainer: {
+    position: 'relative',
+  },
+  tooltipContent: {
+    position: 'absolute',
+    left: SIDEBAR_WIDTH_ICON + 16,
+    top: '50%',
+    transform: [{ translateY: '-50%' }],
+    backgroundColor: '#1f2937',
+    padding: 8,
+    borderRadius: 6,
+    zIndex: 50,
+  },
+  tooltipText: {
+    color: '#ffffff',
+    fontSize: 12,
+  },
+  menuAction: {
+    position: 'absolute',
+    right: 4,
+    top: 6,
+    width: 20,
+    height: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 6,
+  },
+  menuActionHover: {
+    opacity: 0,
+  },
+  menuBadge: {
+    position: 'absolute',
+    right: 4,
+    top: 6,
+    minWidth: 20,
+    height: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 6,
+    fontSize: 12,
+    color: '#1f2937', // text-sidebar-foreground
+  },
+  menuSkeleton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 8,
+    height: 32,
+    borderRadius: 6,
+  },
+  skeletonIcon: {
+    width: 16,
+    height: 16,
+    borderRadius: 6,
+    backgroundColor: '#e5e7eb',
+  },
+  skeletonText: {
+    height: 16,
+    backgroundColor: '#e5e7eb',
+    borderRadius: 6,
+  },
+  menuSub: {
+    marginLeft: 14,
+    flexDirection: 'column',
+    gap: 4,
+    borderLeftWidth: 1,
+    borderColor: '#d1d5db', // border-sidebar-border
+    paddingLeft: 10,
+    paddingVertical: 2,
+  },
+  menuSubButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 8,
+    borderRadius: 6,
+    color: '#1f2937', // text-sidebar-foreground
+    fontSize: 14,
+  },
+  menuSubButtonSm: {
+    fontSize: 12,
+    height: 28,
+  },
+  menuSubButtonActive: {
+    backgroundColor: '#e5e7eb', // bg-sidebar-accent
+    color: '#1f2937', // text-sidebar-accent-foreground
+  },
+  srOnly: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    padding: 0,
+    margin: -1,
+    overflow: 'hidden',
+  },
+});
 
 export {
   Sidebar,
@@ -758,4 +997,4 @@ export {
   SidebarSeparator,
   SidebarTrigger,
   useSidebar,
-}
+};

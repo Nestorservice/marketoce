@@ -1,59 +1,127 @@
-import * as React from "react"
-import * as ToggleGroupPrimitive from "@radix-ui/react-toggle-group"
-import { type VariantProps } from "class-variance-authority"
+import React, { useContext } from 'react';
+import { View, TouchableOpacity, Text, StyleSheet } from 'react-native';
+import { cn } from '@/lib/utils';
 
-import { cn } from "@/lib/utils"
-import { toggleVariants } from "@/components/ui/toggle"
+const toggleVariants = (props) => {
+  const { variant = 'default', size = 'default' } = props || {};
 
-const ToggleGroupContext = React.createContext<
-  VariantProps<typeof toggleVariants>
->({
-  size: "default",
-  variant: "default",
-})
+  const baseStyles = {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  };
 
-const ToggleGroup = React.forwardRef<
-  React.ElementRef<typeof ToggleGroupPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof ToggleGroupPrimitive.Root> &
-    VariantProps<typeof toggleVariants>
->(({ className, variant, size, children, ...props }, ref) => (
-  <ToggleGroupPrimitive.Root
-    ref={ref}
-    className={cn("flex items-center justify-center gap-1", className)}
-    {...props}
-  >
-    <ToggleGroupContext.Provider value={{ variant, size }}>
-      {children}
-    </ToggleGroupContext.Provider>
-  </ToggleGroupPrimitive.Root>
-))
+  const variantStyles = {
+    default: {
+      borderColor: '#e5e7eb',
+      backgroundColor: '#ffffff',
+      color: '#111827',
+    },
+    outline: {
+      borderColor: '#e5e7eb',
+      backgroundColor: 'transparent',
+      color: '#111827',
+    },
+  };
 
-ToggleGroup.displayName = ToggleGroupPrimitive.Root.displayName
+  const sizeStyles = {
+    default: { height: 40, minWidth: 40 },
+    sm: { height: 32, minWidth: 32 },
+    lg: { height: 48, minWidth: 48 },
+  };
 
-const ToggleGroupItem = React.forwardRef<
-  React.ElementRef<typeof ToggleGroupPrimitive.Item>,
-  React.ComponentPropsWithoutRef<typeof ToggleGroupPrimitive.Item> &
-    VariantProps<typeof toggleVariants>
->(({ className, children, variant, size, ...props }, ref) => {
-  const context = React.useContext(ToggleGroupContext)
+  return {
+    ...baseStyles,
+    ...variantStyles[variant],
+    ...sizeStyles[size],
+  };
+};
 
-  return (
-    <ToggleGroupPrimitive.Item
-      ref={ref}
-      className={cn(
-        toggleVariants({
-          variant: context.variant || variant,
-          size: context.size || size,
-        }),
-        className
-      )}
-      {...props}
-    >
-      {children}
-    </ToggleGroupPrimitive.Item>
-  )
-})
+const ToggleGroupContext = React.createContext({
+  size: 'default',
+  variant: 'default',
+});
 
-ToggleGroupItem.displayName = ToggleGroupPrimitive.Item.displayName
+const ToggleGroup = React.forwardRef(
+  ({ className, variant, size, children, onValueChange, value, type = 'single', ...props }, ref) => {
+    const [selectedValue, setSelectedValue] = React.useState(type === 'multiple' ? value || [] : value || '');
 
-export { ToggleGroup, ToggleGroupItem }
+    const handleValueChange = (newValue) => {
+      if (type === 'multiple') {
+        const newValues = selectedValue.includes(newValue)
+          ? selectedValue.filter((v) => v !== newValue)
+          : [...selectedValue, newValue];
+        setSelectedValue(newValues);
+        onValueChange?.(newValues);
+      } else {
+        setSelectedValue(newValue);
+        onValueChange?.(newValue);
+      }
+    };
+
+    return (
+      <View
+        ref={ref}
+        style={cn(styles.toggleGroup, className)}
+        {...props}
+      >
+        <ToggleGroupContext.Provider value={{ variant, size, selectedValue, handleValueChange, type }}>
+          {children}
+        </ToggleGroupContext.Provider>
+      </View>
+    );
+  }
+);
+ToggleGroup.displayName = 'ToggleGroup';
+
+const ToggleGroupItem = React.forwardRef(
+  ({ className, children, variant, size, value, ...props }, ref) => {
+    const { variant: contextVariant, size: contextSize, selectedValue, handleValueChange, type } = useContext(ToggleGroupContext);
+    const isSelected = type === 'multiple' ? selectedValue.includes(value) : selectedValue === value;
+
+    return (
+      <TouchableOpacity
+        ref={ref}
+        style={cn(
+          toggleVariants({ variant: contextVariant || variant, size: contextSize || size }),
+          isSelected && styles.toggleActive,
+          className
+        )}
+        onPress={() => handleValueChange(value)}
+        {...props}
+      >
+        <Text style={cn(styles.toggleText, isSelected && styles.toggleTextActive)}>
+          {children}
+        </Text>
+      </TouchableOpacity>
+    );
+  }
+);
+ToggleGroupItem.displayName = 'ToggleGroupItem';
+
+const styles = StyleSheet.create({
+  toggleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  toggleActive: {
+    backgroundColor: '#3b82f6',
+    borderColor: '#3b82f6',
+    color: '#ffffff',
+  },
+  toggleText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#111827',
+  },
+  toggleTextActive: {
+    color: '#ffffff',
+  },
+});
+
+export { ToggleGroup, ToggleGroupItem };

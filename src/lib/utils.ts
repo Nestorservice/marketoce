@@ -1,6 +1,16 @@
-import { clsx, type ClassValue } from "clsx"
-import { twMerge } from "tailwind-merge"
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs))
+export function cn(...inputs) {
+  return inputs
+    .filter(Boolean)
+    .flat()
+    .reduce((acc, curr) => {
+      if (typeof curr === 'string') {
+        acc.push(...curr.split(' ').filter(Boolean));
+      } else if (typeof curr === 'object' && curr !== null) {
+        Object.entries(curr).forEach(([key, value]) => {
+          if (value) acc.push(key);
+        });
+      }
+      return acc;
+    }, [])
+    .join(' ');
 }

@@ -1,41 +1,118 @@
-
-import React from 'react';
-import { Globe } from 'lucide-react';
+import React, { useState } from 'react';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Globe } from 'lucide-react-native';
 import { useLanguage, Language } from '../contexts/LanguageContext';
 
-const LanguageSelector: React.FC = () => {
+const LanguageSelector = () => {
   const { language, setLanguage } = useLanguage();
+  const [isOpen, setIsOpen] = useState(false);
 
-  const languages: { code: Language; name: string; flag: string }[] = [
+  const languages = [
     { code: 'fr', name: 'Français', flag: '🇫🇷' },
-    { code: 'en', name: 'English', flag: '🇬🇧' }
+    { code: 'en', name: 'English', flag: '🇬🇧' },
   ];
 
   return (
-    <div className="relative group">
-      <button className="flex items-center space-x-2 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors border border-white/20">
-        <Globe className="w-4 h-4" />
-        <span className="text-sm font-medium">
-          {languages.find(l => l.code === language)?.flag}
-        </span>
-      </button>
-      
-      <div className="absolute top-full right-0 mt-2 bg-white rounded-lg shadow-lg border border-gray-200 min-w-[140px] opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
-        {languages.map((lang) => (
-          <button
-            key={lang.code}
-            onClick={() => setLanguage(lang.code)}
-            className={`w-full flex items-center space-x-3 px-4 py-3 text-left hover:bg-gray-50 transition-colors first:rounded-t-lg last:rounded-b-lg ${
-              language === lang.code ? 'bg-green-50 text-green-700' : 'text-gray-700'
-            }`}
-          >
-            <span className="text-lg">{lang.flag}</span>
-            <span className="text-sm font-medium">{lang.name}</span>
-          </button>
-        ))}
-      </div>
-    </div>
+    <View style={styles.container}>
+      <TouchableOpacity
+        style={styles.button}
+        onPress={() => setIsOpen(!isOpen)}
+      >
+        <Globe size={16} color="#ffffff" />
+        <Text style={styles.buttonText}>
+          {languages.find((l) => l.code === language)?.flag}
+        </Text>
+      </TouchableOpacity>
+
+      {isOpen && (
+        <View style={styles.dropdown}>
+          {languages.map((lang) => (
+            <TouchableOpacity
+              key={lang.code}
+              onPress={() => {
+                setLanguage(lang.code);
+                setIsOpen(false);
+              }}
+              style={[
+                styles.dropdownItem,
+                language === lang.code && styles.dropdownItemSelected,
+              ]}
+            >
+              <Text style={styles.dropdownFlag}>{lang.flag}</Text>
+              <Text
+                style={[
+                  styles.dropdownText,
+                  language === lang.code && styles.dropdownTextSelected,
+                ]}
+              >
+                {lang.name}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+    </View>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    position: 'relative',
+  },
+  button: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  buttonText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#ffffff',
+  },
+  dropdown: {
+    position: 'absolute',
+    top: '100%',
+    right: 0,
+    marginTop: 8,
+    backgroundColor: '#ffffff',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    minWidth: 140,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 4,
+    zIndex: 50,
+  },
+  dropdownItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  dropdownItemSelected: {
+    backgroundColor: '#f0fdf4',
+  },
+  dropdownFlag: {
+    fontSize: 18,
+  },
+  dropdownText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#374151',
+  },
+  dropdownTextSelected: {
+    color: '#15803d',
+  },
+});
 
 export default LanguageSelector;

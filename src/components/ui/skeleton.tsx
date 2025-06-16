@@ -1,15 +1,29 @@
-import { cn } from "@/lib/utils"
+import * as React from 'react';
+import { View, StyleSheet, ViewProps } from 'react-native';
 
-function Skeleton({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn("animate-pulse rounded-md bg-muted", className)}
-      {...props}
-    />
-  )
+const cn = (...args: any[]) => Object.assign({}, ...args);
+
+interface SkeletonProps extends ViewProps {
+  children?: React.ReactNode;
 }
 
-export { Skeleton }
+const Skeleton: React.FC<SkeletonProps> = ({ style, children, ...props }) => {
+  return (
+    <View
+      style={[styles.skeleton, style]}
+      {...props}
+    >
+      {children}
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  skeleton: {
+    backgroundColor: '#e5e7eb', // bg-muted
+    borderRadius: 6, // rounded-md
+    opacity: 0.7, // Simulate animate-pulse effect
+  },
+});
+
+export { Skeleton };

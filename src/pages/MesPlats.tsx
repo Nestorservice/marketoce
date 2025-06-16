@@ -1,28 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import Layout from '../components/Layout';
-import { Button } from '../components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
-import { Input } from '../components/ui/input';
-import { Textarea } from '../components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../components/ui/dialog';
-import { Label } from '../components/ui/label';
-import { Badge } from '../components/ui/badge';
 import {
-  Plus,
-  Search,
-  Heart,
-  Clock,
-  Users,
-  Edit,
-  Trash2,
-  ChefHat,
-  Image as ImageIcon
-} from 'lucide-react';
-import { toast } from 'sonner';
-
-// Importez les fonctions Firestore
-import { db, collection, addDoc, getDocs, doc, updateDoc, deleteDoc } from '../services/firebase'; // Assurez-vous que le chemin est correct
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  FlatList,
+  Image,
+  Platform,
+  Modal,
+  ScrollView,
+  SafeAreaView,
+} from 'react-native';
+import { Picker } from '@react-native-picker/picker';
+import Toast from 'react-native-toast-message';
+import { Ionicons } from '@expo/vector-icons';
+import { db, collection, addDoc, getDocs, doc, updateDoc, deleteDoc } from '../services/firebase';
 
 interface Dish {
   id: string;
@@ -57,8 +50,6 @@ const MesPlats: React.FC = () => {
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>('all');
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingDish, setEditingDish] = useState<Dish | null>(null);
-
   const [newDish, setNewDish] = useState<Partial<Dish>>({
     name: '',
     description: '',
@@ -73,13 +64,11 @@ const MesPlats: React.FC = () => {
     isSportFriendly: false,
     ingredients: [],
     instructions: [],
-    nutrition: { calories: 0, protein: 0, carbs: 0, fat: 0 }
+    nutrition: { calories: 0, protein: 0, carbs: 0, fat: 0 },
   });
 
-  // Référence à la collection 'dishes' dans Firestore
   const dishesCollectionRef = collection(db, 'dishes');
 
-  // Fonction pour charger les plats depuis Firebase
   const getDishes = async () => {
     try {
       const data = await getDocs(dishesCollectionRef);
@@ -89,46 +78,42 @@ const MesPlats: React.FC = () => {
       })) as Dish[];
       setDishes(fetchedDishes);
     } catch (error) {
-      console.error("Erreur lors de la récupération des plats :", error);
-      toast.error("Erreur lors du chargement des plats.");
+      console.error('Erreur lors de la récupération des plats :', error);
+      Toast.show({ type: 'error', text1: 'Erreur lors du chargement des plats.' });
     }
   };
 
-  // Charger les plats au montage du composant
   useEffect(() => {
     getDishes();
   }, []);
 
-  const filteredDishes = dishes.filter(dish => {
-    const matchesSearch = dish.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          dish.description.toLowerCase().includes(searchTerm.toLowerCase());
+  const filteredDishes = dishes.filter((dish) => {
+    const matchesSearch =
+      dish.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      dish.description.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCategory = selectedCategory === 'all' || dish.category === selectedCategory;
     const matchesDifficulty = selectedDifficulty === 'all' || dish.difficulty === selectedDifficulty;
     const matchesFavorites = !showFavoritesOnly || dish.isFavorite;
-
     return matchesSearch && matchesCategory && matchesDifficulty && matchesFavorites;
   });
 
-  // Fonction pour ajouter un plat à Firebase
   const handleAddDish = async () => {
     if (!newDish.name || !newDish.description) {
-      toast.error('Veuillez remplir les champs obligatoires');
+      Toast.show({ type: 'error', text1: 'Veuillez remplir les champs obligatoires' });
       return;
     }
-
     try {
       const dishToAdd: Omit<Dish, 'id'> = {
         ...newDish as Omit<Dish, 'id'>,
         isFavorite: false,
         approved: false,
         createdAt: new Date().toISOString().split('T')[0],
-        ingredients: [], // Vous devrez ajouter la logique pour les ingrédients
-        instructions: [], // Vous devrez ajouter la logique pour les instructions
-        nutrition: newDish.nutrition || { calories: 0, protein: 0, carbs: 0, fat: 0 }
+        ingredients: [],
+        instructions: [],
+        nutrition: newDish.nutrition || { calories: 0, protein: 0, carbs: 0, fat: 0 },
       };
-
       await addDoc(dishesCollectionRef, dishToAdd);
-      toast.success('Plat ajouté avec succès');
+      Toast.show({ type: 'success', text1: 'Plat ajouté avec succès' });
       setIsModalOpen(false);
       setNewDish({
         name: '',
@@ -144,38 +129,36 @@ const MesPlats: React.FC = () => {
         isSportFriendly: false,
         ingredients: [],
         instructions: [],
-        nutrition: { calories: 0, protein: 0, carbs: 0, fat: 0 }
+        nutrition: { calories: 0, protein: 0, carbs: 0, fat: 0 },
       });
-      getDishes(); // Recharger les plats après l'ajout
+      getDishes();
     } catch (error) {
-      console.error("Erreur lors de l'ajout du plat :", error);
-      toast.error("Erreur lors de l'ajout du plat.");
+      console.error('Erreur lors de l’ajout du plat :', error);
+      Toast.show({ type: 'error', text1: 'Erreur lors de l’ajout du plat.' });
     }
   };
 
-  // Fonction pour basculer le statut favori d'un plat dans Firebase
   const toggleFavorite = async (dishId: string, currentFavoriteStatus: boolean) => {
     try {
       const dishDoc = doc(db, 'dishes', dishId);
       await updateDoc(dishDoc, { isFavorite: !currentFavoriteStatus });
-      toast.success('Favoris mis à jour');
-      getDishes(); // Recharger les plats après la mise à jour
+      Toast.show({ type: 'success', text1: 'Favoris mis à jour' });
+      getDishes();
     } catch (error) {
-      console.error("Erreur lors de la mise à jour des favoris :", error);
-      toast.error("Erreur lors de la mise à jour des favoris.");
+      console.error('Erreur lors de la mise à jour des favoris :', error);
+      Toast.show({ type: 'error', text1: 'Erreur lors de la mise à jour des favoris.' });
     }
   };
 
-  // Fonction pour supprimer un plat de Firebase
   const deleteDish = async (dishId: string) => {
     try {
       const dishDoc = doc(db, 'dishes', dishId);
       await deleteDoc(dishDoc);
-      toast.success('Plat supprimé');
-      getDishes(); // Recharger les plats après la suppression
+      Toast.show({ type: 'success', text1: 'Plat supprimé' });
+      getDishes();
     } catch (error) {
-      console.error("Erreur lors de la suppression du plat :", error);
-      toast.error("Erreur lors de la suppression du plat.");
+      console.error('Erreur lors de la suppression du plat :', error);
+      Toast.show({ type: 'error', text1: 'Erreur lors de la suppression du plat.' });
     }
   };
 
@@ -183,333 +166,607 @@ const MesPlats: React.FC = () => {
     const labels = {
       petit_dejeuner: 'Petit-déjeuner',
       dejeuner: 'Déjeuner',
-      diner: 'Dîner'
+      diner: 'Dîner',
     };
     return labels[category as keyof typeof labels] || category;
   };
 
-  const getDifficultyColor = (difficulty: string) => {
-    const colors = {
-      facile: 'bg-green-100 text-green-800',
-      moyen: 'bg-yellow-100 text-yellow-800',
-      difficile: 'bg-red-100 text-red-800'
-    };
-    return colors[difficulty as keyof typeof colors] || 'bg-gray-100 text-gray-800';
-  };
+  const renderDish = ({ item: dish }: { item: Dish }) => (
+    <View style={styles.card}>
+      <View style={styles.cardHeader}>
+        <View style={styles.imageContainer}>
+          {dish.image ? (
+            <Image source={{ uri: dish.image }} style={styles.dishImage} />
+          ) : (
+            <Ionicons name="image" size={48} color="#9CA3AF" />
+          )}
+        </View>
+        <View style={styles.cardTitleContainer}>
+          <Text style={styles.cardTitle}>{dish.name}</Text>
+          <TouchableOpacity onPress={() => toggleFavorite(dish.id, dish.isFavorite)}>
+            <Ionicons
+              name={dish.isFavorite ? 'heart' : 'heart-outline'}
+              size={24}
+              color={dish.isFavorite ? '#EF4444' : '#9CA3AF'}
+            />
+          </TouchableOpacity>
+        </View>
+      </View>
+      <View style={styles.cardContent}>
+        <Text style={styles.description} numberOfLines={2}>
+          {dish.description}
+        </Text>
+        <View style={styles.badgeContainer}>
+          <View style={[styles.badge, { backgroundColor: '#E5E7EB' }]}>
+            <Text style={styles.badgeText}>{getCategoryLabel(dish.category)}</Text>
+          </View>
+          <View
+            style={[
+              styles.badge,
+              {
+                backgroundColor:
+                  dish.difficulty === 'facile'
+                    ? '#DCFCE7'
+                    : dish.difficulty === 'moyen'
+                    ? '#FEF3C7'
+                    : '#FEE2E2',
+              },
+            ]}
+          >
+            <Text style={styles.badgeText}>{dish.difficulty}</Text>
+          </View>
+          {!dish.approved && (
+            <View style={[styles.badge, { borderColor: '#F59E0B', borderWidth: 1 }]}>
+              <Text style={[styles.badgeText, { color: '#F59E0B' }]}>En attente</Text>
+            </View>
+          )}
+        </View>
+        <View style={styles.infoContainer}>
+          <View style={styles.infoItem}>
+            <Ionicons name="time-outline" size={16} color="#6B7280" />
+            <Text style={styles.infoText}>{dish.cookingTime} min</Text>
+          </View>
+          <View style={styles.infoItem}>
+            <Ionicons name="people-outline" size={16} color="#6B7280" />
+            <Text style={styles.infoText}>{dish.servings} pers.</Text>
+          </View>
+        </View>
+        <View style={styles.badgeContainer}>
+          {dish.isVegetarian && (
+            <View style={[styles.badge, { borderColor: '#22C55E', borderWidth: 1 }]}>
+              <Text style={[styles.badgeText, { color: '#22C55E' }]}>Végétarien</Text>
+            </View>
+          )}
+          {dish.isHalal && (
+            <View style={[styles.badge, { borderColor: '#2563EB', borderWidth: 1 }]}>
+              <Text style={[styles.badgeText, { color: '#2563EB' }]}>Halal</Text>
+            </View>
+          )}
+          {dish.isGlutenFree && (
+            <View style={[styles.badge, { borderColor: '#F97316', borderWidth: 1 }]}>
+              <Text style={[styles.badgeText, { color: '#F97316' }]}>Sans gluten</Text>
+            </View>
+          )}
+          {dish.isSportFriendly && (
+            <View style={[styles.badge, { borderColor: '#A78BFA', borderWidth: 1 }]}>
+              <Text style={[styles.badgeText, { color: '#A78BFA' }]}>Sport</Text>
+            </View>
+          )}
+        </View>
+        <View style={styles.footer}>
+          <Text style={styles.calories}>{dish.nutrition.calories} cal</Text>
+          <View style={styles.actions}>
+            <TouchableOpacity style={styles.actionButton}>
+              <Ionicons name="pencil" size={20} color="#4B5563" />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.actionButton} onPress={() => deleteDish(dish.id)}>
+              <Ionicons name="trash" size={20} color="#EF4444" />
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
 
   return (
-    <Layout>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Mes Plats</h1>
-            <p className="text-gray-600">Gérez votre collection de recettes</p>
-          </div>
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Mes Plats</Text>
+        <Text style={styles.subtitle}>Gérez votre collection de recettes</Text>
+        <TouchableOpacity style={styles.addButton} onPress={() => setIsModalOpen(true)}>
+          <Ionicons name="add" size={20} color="#FFFFFF" />
+          <Text style={styles.addButtonText}>Ajouter un plat</Text>
+        </TouchableOpacity>
+      </View>
 
-          <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-            <DialogTrigger asChild>
-              <Button className="bg-green-600 hover:bg-green-700">
-                <Plus className="w-5 h-5 mr-2" />
-                Ajouter un plat
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>Ajouter un nouveau plat</DialogTitle>
-              </DialogHeader>
+      <View style={styles.filters}>
+        <View style={styles.searchContainer}>
+          <Ionicons name="search" size={20} color="#9CA3AF" style={styles.searchIcon} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Rechercher un plat..."
+            value={searchTerm}
+            onChangeText={setSearchTerm}
+          />
+        </View>
+        <Picker
+          selectedValue={selectedCategory}
+          onValueChange={setSelectedCategory}
+          style={styles.picker}
+        >
+          <Picker.Item label="Toutes les catégories" value="all" />
+          <Picker.Item label="Petit-déjeuner" value="petit_dejeuner" />
+          <Picker.Item label="Déjeuner" value="dejeuner" />
+          <Picker.Item label="Dîner" value="diner" />
+        </Picker>
+        <Picker
+          selectedValue={selectedDifficulty}
+          onValueChange={setSelectedDifficulty}
+          style={styles.picker}
+        >
+          <Picker.Item label="Toutes difficultés" value="all" />
+          <Picker.Item label="Facile" value="facile" />
+          <Picker.Item label="Moyen" value="moyen" />
+          <Picker.Item label="Difficile" value="difficile" />
+        </Picker>
+        <TouchableOpacity
+          style={[styles.favoriteButton, showFavoritesOnly && styles.favoriteButtonActive]}
+          onPress={() => setShowFavoritesOnly(!showFavoritesOnly)}
+        >
+          <Ionicons
+            name={showFavoritesOnly ? 'heart' : 'heart-outline'}
+            size={20}
+            color={showFavoritesOnly ? '#FFFFFF' : '#4B5563'}
+          />
+          <Text
+            style={[
+              styles.favoriteButtonText,
+              showFavoritesOnly && styles.favoriteButtonTextActive,
+            ]}
+          >
+            Favoris
+          </Text>
+        </TouchableOpacity>
+      </View>
 
-              <div className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="name">Nom du plat *</Label>
-                    <Input
-                      id="name"
-                      value={newDish.name || ''}
-                      onChange={(e) => setNewDish({ ...newDish, name: e.target.value })}
-                      placeholder="Ex: Salade César"
-                    />
-                  </div>
+      <FlatList
+        data={filteredDishes}
+        renderItem={renderDish}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.list}
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <Ionicons name="restaurant" size={64} color="#9CA3AF" />
+            <Text style={styles.emptyTitle}>Aucun plat trouvé</Text>
+            <Text style={styles.emptyText}>
+              {searchTerm || selectedCategory !== 'all' || selectedDifficulty !== 'all' || showFavoritesOnly
+                ? 'Aucun plat ne correspond à vos critères de recherche.'
+                : 'Vous n’avez pas encore ajouté de plats.'}
+            </Text>
+            <TouchableOpacity style={styles.addButton} onPress={() => setIsModalOpen(true)}>
+              <Ionicons name="add" size={20} color="#FFFFFF" />
+              <Text style={styles.addButtonText}>Ajouter votre premier plat</Text>
+            </TouchableOpacity>
+          </View>
+        }
+      />
 
-                  <div>
-                    <Label htmlFor="category">Catégorie *</Label>
-                    <Select value={newDish.category} onValueChange={(value) => setNewDish({ ...newDish, category: value as any })}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Sélectionner une catégorie" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="petit_dejeuner">Petit-déjeuner</SelectItem>
-                        <SelectItem value="dejeuner">Déjeuner</SelectItem>
-                        <SelectItem value="diner">Dîner</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                <div>
-                  <Label htmlFor="description">Description</Label>
-                  <Textarea
-                    id="description"
-                    value={newDish.description || ''}
-                    onChange={(e) => setNewDish({ ...newDish, description: e.target.value })}
-                    placeholder="Décrivez votre plat..."
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <Label htmlFor="cookingTime">Temps de cuisson (min)</Label>
-                    <Input
-                      id="cookingTime"
-                      type="number"
-                      value={newDish.cookingTime || 0}
-                      onChange={(e) => setNewDish({ ...newDish, cookingTime: Number(e.target.value) })}
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="servings">Nombre de portions</Label>
-                    <Input
-                      id="servings"
-                      type="number"
-                      value={newDish.servings || 0}
-                      onChange={(e) => setNewDish({ ...newDish, servings: Number(e.target.value) })}
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="difficulty">Difficulté</Label>
-                    <Select value={newDish.difficulty} onValueChange={(value) => setNewDish({ ...newDish, difficulty: value as any })}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Difficulté" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="facile">Facile</SelectItem>
-                        <SelectItem value="moyen">Moyen</SelectItem>
-                        <SelectItem value="difficile">Difficile</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                <div>
-                  <Label htmlFor="image">URL de l'image</Label>
-                  <Input
-                    id="image"
-                    value={newDish.image || ''}
-                    onChange={(e) => setNewDish({ ...newDish, image: e.target.value })}
-                    placeholder="https://example.com/image.jpg"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Régimes alimentaires</Label>
-                  <div className="flex flex-wrap gap-4">
-                    <label className="flex items-center space-x-2">
-                      <input
-                        type="checkbox"
-                        checked={newDish.isVegetarian || false}
-                        onChange={(e) => setNewDish({ ...newDish, isVegetarian: e.target.checked })}
-                      />
-                      <span>Végétarien</span>
-                    </label>
-                    <label className="flex items-center space-x-2">
-                      <input
-                        type="checkbox"
-                        checked={newDish.isHalal || false}
-                        onChange={(e) => setNewDish({ ...newDish, isHalal: e.target.checked })}
-                      />
-                      <span>Halal</span>
-                    </label>
-                    <label className="flex items-center space-x-2">
-                      <input
-                        type="checkbox"
-                        checked={newDish.isGlutenFree || false}
-                        onChange={(e) => setNewDish({ ...newDish, isGlutenFree: e.target.checked })}
-                      />
-                      <span>Sans gluten</span>
-                    </label>
-                    <label className="flex items-center space-x-2">
-                      <input
-                        type="checkbox"
-                        checked={newDish.isSportFriendly || false}
-                        onChange={(e) => setNewDish({ ...newDish, isSportFriendly: e.target.checked })}
-                      />
-                      <span>Sport</span>
-                    </label>
-                  </div>
-                </div>
-
-                {/* Section pour les ingrédients et instructions - à développer */}
-                {/* Pour l'instant, ils sont vides lors de l'ajout */}
-                <p className="text-sm text-gray-500">
-                  La gestion des ingrédients et des instructions n'est pas encore implémentée dans ce formulaire d'ajout.
-                  Vous devrez ajouter des champs pour cela et les sauvegarder dans Firebase.
-                </p>
-
-                <div className="flex justify-end space-x-2">
-                  <Button variant="outline" onClick={() => setIsModalOpen(false)}>
-                    Annuler
-                  </Button>
-                  <Button onClick={handleAddDish}>
-                    Ajouter le plat
-                  </Button>
-                </div>
-              </div>
-            </DialogContent>
-          </Dialog>
-        </div>
-
-        {/* Filtres et recherche */}
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex flex-col md:flex-row gap-4">
-              <div className="flex-1">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                  <Input
-                    type="text"
-                    placeholder="Rechercher un plat..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10"
-                  />
-                </div>
-              </div>
-
-              <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                <SelectTrigger className="w-full md:w-48">
-                  <SelectValue placeholder="Catégorie" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Toutes les catégories</SelectItem>
-                  <SelectItem value="petit_dejeuner">Petit-déjeuner</SelectItem>
-                  <SelectItem value="dejeuner">Déjeuner</SelectItem>
-                  <SelectItem value="diner">Dîner</SelectItem>
-                </SelectContent>
-              </Select>
-
-              <Select value={selectedDifficulty} onValueChange={setSelectedDifficulty}>
-                <SelectTrigger className="w-full md:w-48">
-                  <SelectValue placeholder="Difficulté" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Toutes difficultés</SelectItem>
-                  <SelectItem value="facile">Facile</SelectItem>
-                  <SelectItem value="moyen">Moyen</SelectItem>
-                  <SelectItem value="difficile">Difficile</SelectItem>
-                </SelectContent>
-              </Select>
-
-              <Button
-                variant={showFavoritesOnly ? "default" : "outline"}
-                onClick={() => setShowFavoritesOnly(!showFavoritesOnly)}
+      <Modal visible={isModalOpen} animationType="slide" transparent={true}>
+        <View style={styles.modalContainer}>
+          <ScrollView contentContainerStyle={styles.modalContent}>
+            <Text style={styles.modalTitle}>Ajouter un nouveau plat</Text>
+            <Text style={styles.label}>Nom du plat *</Text>
+            <TextInput
+              style={styles.input}
+              value={newDish.name || ''}
+              onChangeText={(text) => setNewDish({ ...newDish, name: text })}
+              placeholder="Ex: Salade César"
+            />
+            <Text style={styles.label}>Catégorie *</Text>
+            <Picker
+              selectedValue={newDish.category}
+              onValueChange={(value) => setNewDish({ ...newDish, category: value })}
+              style={styles.inputPicker}
+            >
+              <Picker.Item label="Petit-déjeuner" value="petit_dejeuner" />
+              <Picker.Item label="Déjeuner" value="dejeuner" />
+              <Picker.Item label="Dîner" value="diner" />
+            </Picker>
+            <Text style={styles.label}>Description</Text>
+            <TextInput
+              style={[styles.input, styles.textArea]}
+              value={newDish.description || ''}
+              onChangeText={(text) => setNewDish({ ...newDish, description: text })}
+              placeholder="Décrivez votre plat..."
+              multiline
+            />
+            <Text style={styles.label}>Temps de cuisson (min)</Text>
+            <TextInput
+              style={styles.input}
+              value={newDish.cookingTime?.toString() || '0'}
+              onChangeText={(text) => setNewDish({ ...newDish, cookingTime: Number(text) })}
+              keyboardType="numeric"
+            />
+            <Text style={styles.label}>Nombre de portions</Text>
+            <TextInput
+              style={styles.input}
+              value={newDish.servings?.toString() || '0'}
+              onChangeText={(text) => setNewDish({ ...newDish, servings: Number(text) })}
+              keyboardType="numeric"
+            />
+            <Text style={styles.label}>Difficulté</Text>
+            <Picker
+              selectedValue={newDish.difficulty}
+              onValueChange={(value) => setNewDish({ ...newDish, difficulty: value })}
+              style={styles.inputPicker}
+            >
+              <Picker.Item label="Facile" value="facile" />
+              <Picker.Item label="Moyen" value="moyen" />
+              <Picker.Item label="Difficile" value="difficile" />
+            </Picker>
+            <Text style={styles.label}>URL de l’image</Text>
+            <TextInput
+              style={styles.input}
+              value={newDish.image || ''}
+              onChangeText={(text) => setNewDish({ ...newDish, image: text })}
+              placeholder="https://example.com/image.jpg"
+            />
+            <Text style={styles.label}>Régimes alimentaires</Text>
+            <View style={styles.checkboxContainer}>
+              <TouchableOpacity
+                style={styles.checkbox}
+                onPress={() =>
+                  setNewDish({ ...newDish, isVegetarian: !newDish.isVegetarian })
+                }
               >
-                <Heart className={`w-4 h-4 mr-2 ${showFavoritesOnly ? 'fill-current' : ''}`} />
-                Favoris
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Liste des plats */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredDishes.map((dish) => (
-            <Card key={dish.id} className="hover:shadow-lg transition-shadow">
-              <CardHeader className="pb-2">
-                <div className="aspect-video bg-gray-200 rounded-lg mb-3 flex items-center justify-center overflow-hidden">
-                  {dish.image ? (
-                    <img src={dish.image} alt={dish.name} className="w-full h-full object-cover" />
-                  ) : (
-                    <ImageIcon className="w-12 h-12 text-gray-400" />
-                  )}
-                </div>
-
-                <div className="flex justify-between items-start">
-                  <CardTitle className="text-lg line-clamp-2">{dish.name}</CardTitle>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => toggleFavorite(dish.id, dish.isFavorite)}
-                    className="p-1"
-                  >
-                    <Heart className={`w-5 h-5 ${dish.isFavorite ? 'fill-red-500 text-red-500' : 'text-gray-400'}`} />
-                  </Button>
-                </div>
-              </CardHeader>
-
-              <CardContent className="pt-0">
-                <p className="text-sm text-gray-600 mb-3 line-clamp-2">{dish.description}</p>
-
-                <div className="flex flex-wrap gap-2 mb-3">
-                  <Badge variant="secondary">{getCategoryLabel(dish.category)}</Badge>
-                  <Badge className={getDifficultyColor(dish.difficulty)}>
-                    {dish.difficulty}
-                  </Badge>
-                  {!dish.approved && (
-                    <Badge variant="outline" className="text-yellow-600 border-yellow-600">
-                      En attente
-                    </Badge>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-4 text-sm text-gray-500 mb-3">
-                  <div className="flex items-center">
-                    <Clock className="w-4 h-4 mr-1" />
-                    {dish.cookingTime} min
-                  </div>
-                  <div className="flex items-center">
-                    <Users className="w-4 h-4 mr-1" />
-                    {dish.servings} pers.
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-1 mb-3">
-                  {dish.isVegetarian && <Badge variant="outline" className="text-green-600">Végétarien</Badge>}
-                  {dish.isHalal && <Badge variant="outline" className="text-blue-600">Halal</Badge>}
-                  {dish.isGlutenFree && <Badge variant="outline" className="text-orange-600">Sans gluten</Badge>}
-                  {dish.isSportFriendly && <Badge variant="outline" className="text-purple-600">Sport</Badge>}
-                </div>
-
-                <div className="flex justify-between items-center">
-                  <div className="text-sm">
-                    <span className="font-medium">{dish.nutrition.calories} cal</span>
-                  </div>
-                  <div className="flex space-x-2">
-                    {/* Implémentez la logique d'édition ici */}
-                    <Button variant="outline" size="sm">
-                      <Edit className="w-4 h-4" />
-                    </Button>
-                    <Button variant="destructive" size="sm" onClick={() => deleteDish(dish.id)}>
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {filteredDishes.length === 0 && (
-          <Card>
-            <CardContent className="py-12 text-center">
-              <ChefHat className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">Aucun plat trouvé</h3>
-              <p className="text-gray-600 mb-4">
-                {searchTerm || selectedCategory !== 'all' || selectedDifficulty !== 'all' || showFavoritesOnly
-                  ? 'Aucun plat ne correspond à vos critères de recherche.'
-                  : 'Vous n\'avez pas encore ajouté de plats.'}
-              </p>
-              <Button onClick={() => setIsModalOpen(true)}>
-                <Plus className="w-5 h-5 mr-2" />
-                Ajouter votre premier plat
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-      </div>
-    </Layout>
+                <Ionicons
+                  name={newDish.isVegetarian ? 'checkbox' : 'square-outline'}
+                  size={24}
+                  color="#22C55E"
+                />
+                <Text style={styles.checkboxLabel}>Végétarien</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.checkbox}
+                onPress={() => setNewDish({ ...newDish, isHalal: !newDish.isHalal })}
+              >
+                <Ionicons
+                  name={newDish.isHalal ? 'checkbox' : 'square-outline'}
+                  size={24}
+                  color="#2563EB"
+                />
+                <Text style={styles.checkboxLabel}>Halal</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.checkbox}
+                onPress={() =>
+                  setNewDish({ ...newDish, isGlutenFree: !newDish.isGlutenFree })
+                }
+              >
+                <Ionicons
+                  name={newDish.isGlutenFree ? 'checkbox' : 'square-outline'}
+                  size={24}
+                  color="#F97316"
+                />
+                <Text style={styles.checkboxLabel}>Sans gluten</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.checkbox}
+                onPress={() =>
+                  setNewDish({ ...newDish, isSportFriendly: !newDish.isSportFriendly })
+                }
+              >
+                <Ionicons
+                  name={newDish.isSportFriendly ? 'checkbox' : 'square-outline'}
+                  size={24}
+                  color="#A78BFA"
+                />
+                <Text style={styles.checkboxLabel}>Sport</Text>
+              </TouchableOpacity>
+            </View>
+            <Text style={styles.note}>
+              La gestion des ingrédients et des instructions n’est pas encore implémentée dans ce
+              formulaire d’ajout.
+            </Text>
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={styles.cancelButton}
+                onPress={() => setIsModalOpen(false)}
+              >
+                <Text style={styles.cancelButtonText}>Annuler</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.submitButton} onPress={handleAddDish}>
+                <Text style={styles.submitButtonText}>Ajouter le plat</Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
+    </SafeAreaView>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F3F4F6',
+  },
+  header: {
+    padding: 16,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#111827',
+  },
+  subtitle: {
+    fontSize: 16,
+    color: '#6B7280',
+    marginBottom: 16,
+  },
+  addButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#22C55E',
+    padding: 12,
+    borderRadius: 8,
+    justifyContent: 'center',
+  },
+  addButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+    marginLeft: 8,
+  },
+  filters: {
+    padding: 16,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F3F4F6',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    marginBottom: 12,
+  },
+  searchIcon: {
+    marginRight: 8,
+  },
+  searchInput: {
+    flex: 1,
+    padding: 8,
+    fontSize: 16,
+  },
+  picker: {
+    backgroundColor: '#F3F4F6',
+    borderRadius: 8,
+    marginBottom: 12,
+  },
+  favoriteButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    borderRadius: 8,
+    justifyContent: 'center',
+  },
+  favoriteButtonActive: {
+    backgroundColor: '#EF4444',
+    borderColor: '#EF4444',
+  },
+  favoriteButtonText: {
+    fontSize: 16,
+    color: '#4B5563',
+    marginLeft: 8,
+  },
+  favoriteButtonTextActive: {
+    color: '#FFFFFF',
+  },
+  list: {
+    padding: 16,
+  },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    marginBottom: 16,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+      },
+      android: {
+        elevation: 2,
+      },
+    }),
+  },
+  cardHeader: {
+    padding: 16,
+  },
+  imageContainer: {
+    height: 150,
+    backgroundColor: '#E5E7EB',
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  dishImage: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
+  },
+  cardTitleContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 12,
+  },
+  cardTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#111827',
+  },
+  cardContent: {
+    padding: 16,
+    paddingTop: 0,
+  },
+  description: {
+    fontSize: 14,
+    color: '#6B7280',
+    marginBottom: 12,
+  },
+  badgeContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginBottom: 12,
+  },
+  badge: {
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+    marginRight: 8,
+    marginBottom: 8,
+  },
+  badgeText: {
+    fontSize: 12,
+    color: '#374151',
+  },
+  infoContainer: {
+    flexDirection: 'row',
+    marginBottom: 12,
+  },
+  infoItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  infoText: {
+    fontSize: 14,
+    color: '#6B7280',
+    marginLeft: 4,
+  },
+  footer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  calories: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#374151',
+  },
+  actions: {
+    flexDirection: 'row',
+  },
+  actionButton: {
+    padding: 8,
+    marginLeft: 8,
+  },
+  emptyContainer: {
+    alignItems: 'center',
+    padding: 32,
+  },
+  emptyTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#111827',
+    marginTop: 16,
+  },
+  emptyText: {
+    fontSize: 16,
+    color: '#6B7280',
+    textAlign: 'center',
+    marginTop: 8,
+    marginBottom: 16,
+  },
+  modalContainer: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+  },
+  modalContent: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    margin: 16,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#111827',
+    marginBottom: 16,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#374151',
+    marginBottom: 8,
+  },
+  input: {
+    backgroundColor: '#F3F4F6',
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 16,
+    marginBottom: 16,
+  },
+  textArea: {
+    height: 100,
+    textAlignVertical: 'top',
+  },
+  inputPicker: {
+    backgroundColor: '#F3F4F6',
+    borderRadius: 8,
+    marginBottom: 16,
+  },
+  checkboxContainer: {
+    marginBottom: 16,
+  },
+  checkbox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  checkboxLabel: {
+    fontSize: 16,
+    color: '#374151',
+    marginLeft: 8,
+  },
+  note: {
+    fontSize: 12,
+    color: '#6B7280',
+    marginBottom: 16,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+  },
+  cancelButton: {
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+    borderRadius: 8,
+    marginRight: 8,
+  },
+  cancelButtonText: {
+    fontSize: 16,
+    color: '#4B5563',
+  },
+  submitButton: {
+    padding: 12,
+    backgroundColor: '#22C55E',
+    borderRadius: 8,
+  },
+  submitButtonText: {
+    fontSize: 16,
+    color: '#FFFFFF',
+    fontWeight: '600',
+  },
+});
 
 export default MesPlats;

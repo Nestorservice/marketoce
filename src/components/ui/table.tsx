@@ -1,109 +1,164 @@
-import * as React from "react"
+import * as React from 'react';
+import { View, ScrollView, Text, StyleSheet, ViewProps, TextProps } from 'react-native';
 
-import { cn } from "@/lib/utils"
+const cn = (...args: any[]) => Object.assign({}, ...args);
 
-const Table = React.forwardRef<
-  HTMLTableElement,
-  React.HTMLAttributes<HTMLTableElement>
->(({ className, ...props }, ref) => (
-  <div className="relative w-full overflow-auto">
-    <table
+interface TableProps extends ViewProps {
+  children?: React.ReactNode;
+}
+
+const Table = React.forwardRef<View, TableProps>(
+  ({ style, children, ...props }, ref) => (
+    <ScrollView
       ref={ref}
-      className={cn("w-full caption-bottom text-sm", className)}
+      style={[styles.tableContainer, style]}
       {...props}
-    />
-  </div>
-))
-Table.displayName = "Table"
+    >
+      <View style={styles.table}>{children}</View>
+    </ScrollView>
+  )
+);
+Table.displayName = 'Table';
 
-const TableHeader = React.forwardRef<
-  HTMLTableSectionElement,
-  React.HTMLAttributes<HTMLTableSectionElement>
->(({ className, ...props }, ref) => (
-  <thead ref={ref} className={cn("[&_tr]:border-b", className)} {...props} />
-))
-TableHeader.displayName = "TableHeader"
+interface TableHeaderProps extends ViewProps {
+  children?: React.ReactNode;
+}
 
-const TableBody = React.forwardRef<
-  HTMLTableSectionElement,
-  React.HTMLAttributes<HTMLTableSectionElement>
->(({ className, ...props }, ref) => (
-  <tbody
-    ref={ref}
-    className={cn("[&_tr:last-child]:border-0", className)}
-    {...props}
-  />
-))
-TableBody.displayName = "TableBody"
+const TableHeader = React.forwardRef<View, TableHeaderProps>(
+  ({ style, children, ...props }, ref) => (
+    <View ref={ref} style={[styles.tableHeader, style]} {...props}>
+      {children}
+    </View>
+  )
+);
+TableHeader.displayName = 'TableHeader';
 
-const TableFooter = React.forwardRef<
-  HTMLTableSectionElement,
-  React.HTMLAttributes<HTMLTableSectionElement>
->(({ className, ...props }, ref) => (
-  <tfoot
-    ref={ref}
-    className={cn(
-      "border-t bg-muted/50 font-medium [&>tr]:last:border-b-0",
-      className
-    )}
-    {...props}
-  />
-))
-TableFooter.displayName = "TableFooter"
+interface TableBodyProps extends ViewProps {
+  children?: React.ReactNode;
+}
 
-const TableRow = React.forwardRef<
-  HTMLTableRowElement,
-  React.HTMLAttributes<HTMLTableRowElement>
->(({ className, ...props }, ref) => (
-  <tr
-    ref={ref}
-    className={cn(
-      "border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
-      className
-    )}
-    {...props}
-  />
-))
-TableRow.displayName = "TableRow"
+const TableBody = React.forwardRef<View, TableBodyProps>(
+  ({ style, children, ...props }, ref) => (
+    <View ref={ref} style={[styles.tableBody, style]} {...props}>
+      {children}
+    </View>
+  )
+);
+TableBody.displayName = 'TableBody';
 
-const TableHead = React.forwardRef<
-  HTMLTableCellElement,
-  React.ThHTMLAttributes<HTMLTableCellElement>
->(({ className, ...props }, ref) => (
-  <th
-    ref={ref}
-    className={cn(
-      "h-12 px-4 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0",
-      className
-    )}
-    {...props}
-  />
-))
-TableHead.displayName = "TableHead"
+interface TableFooterProps extends ViewProps {
+  children?: React.ReactNode;
+}
 
-const TableCell = React.forwardRef<
-  HTMLTableCellElement,
-  React.TdHTMLAttributes<HTMLTableCellElement>
->(({ className, ...props }, ref) => (
-  <td
-    ref={ref}
-    className={cn("p-4 align-middle [&:has([role=checkbox])]:pr-0", className)}
-    {...props}
-  />
-))
-TableCell.displayName = "TableCell"
+const TableFooter = React.forwardRef<View, TableFooterProps>(
+  ({ style, children, ...props }, ref) => (
+    <View ref={ref} style={[styles.tableFooter, style]} {...props}>
+      {children}
+    </View>
+  )
+);
+TableFooter.displayName = 'TableFooter';
 
-const TableCaption = React.forwardRef<
-  HTMLTableCaptionElement,
-  React.HTMLAttributes<HTMLTableCaptionElement>
->(({ className, ...props }, ref) => (
-  <caption
-    ref={ref}
-    className={cn("mt-4 text-sm text-muted-foreground", className)}
-    {...props}
-  />
-))
-TableCaption.displayName = "TableCaption"
+interface TableRowProps extends ViewProps {
+  children?: React.ReactNode;
+}
+
+const TableRow = React.forwardRef<View, TableRowProps>(
+  ({ style, children, ...props }, ref) => (
+    <View ref={ref} style={[styles.tableRow, style]} {...props}>
+      {children}
+    </View>
+  )
+);
+TableRow.displayName = 'TableRow';
+
+interface TableHeadProps extends ViewProps {
+  children?: React.ReactNode;
+}
+
+const TableHead = React.forwardRef<View, TableHeadProps>(
+  ({ style, children, ...props }, ref) => (
+    <View ref={ref} style={[styles.tableHead, style]} {...props}>
+      {children}
+    </View>
+  )
+);
+TableHead.displayName = 'TableHead';
+
+interface TableCellProps extends ViewProps {
+  children?: React.ReactNode;
+}
+
+const TableCell = React.forwardRef<View, TableCellProps>(
+  ({ style, children, ...props }, ref) => (
+    <View ref={ref} style={[styles.tableCell, style]} {...props}>
+      {children}
+    </View>
+  )
+);
+TableCell.displayName = 'TableCell';
+
+interface TableCaptionProps extends TextProps {
+  children?: React.ReactNode;
+}
+
+const TableCaption = React.forwardRef<Text, TableCaptionProps>(
+  ({ style, children, ...props }, ref) => (
+    <Text ref={ref} style={[styles.tableCaption, style]} {...props}>
+      {children}
+    </Text>
+  )
+);
+TableCaption.displayName = 'TableCaption';
+
+const styles = StyleSheet.create({
+  tableContainer: {
+    width: '100%',
+    overflow: 'scroll',
+  },
+  table: {
+    width: '100%',
+    flexDirection: 'column',
+    fontSize: 14, // text-sm
+  },
+  tableHeader: {
+    borderBottomWidth: 1,
+    borderBottomColor: '#d1d5db', // border-b
+  },
+  tableBody: {
+    // Last child border handled in TableRow
+  },
+  tableFooter: {
+    borderTopWidth: 1,
+    borderTopColor: '#d1d5db', // border-t
+    backgroundColor: 'rgba(229,231,235,0.5)', // bg-muted/50
+    fontWeight: '500', // font-medium
+  },
+  tableRow: {
+    flexDirection: 'row',
+    borderBottomWidth: 1,
+    borderBottomColor: '#d1d5db', // border-b
+    backgroundColor: 'transparent',
+    // hover:bg-muted/50 simulated via touch feedback
+  },
+  tableHead: {
+    height: 48, // h-12
+    paddingHorizontal: 16, // px-4
+    textAlign: 'left',
+    alignItems: 'center',
+    fontWeight: '500', // font-medium
+    color: '#6b7280', // text-muted-foreground
+  },
+  tableCell: {
+    padding: 16, // p-4
+    alignItems: 'center',
+  },
+  tableCaption: {
+    marginTop: 16, // mt-4
+    fontSize: 14, // text-sm
+    color: '#6b7280', // text-muted-foreground
+  },
+});
 
 export {
   Table,
@@ -114,4 +169,4 @@ export {
   TableRow,
   TableCell,
   TableCaption,
-}
+};
